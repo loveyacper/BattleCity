@@ -24,7 +24,7 @@
 	    </ImageView>
 	    
          <ImageButton android:id="@+id/pad"
-            android:src="@drawable/pad_selector"
+            android:src="@drawable/pad"
             android:background="@null"
             android:scaleType="fitCenter"
             android:padding="2dp"

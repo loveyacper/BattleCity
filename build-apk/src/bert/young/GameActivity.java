@@ -192,14 +192,11 @@ public class GameActivity extends Activity implements OnTouchListener {
     }
 
     /**
-     * 更新按钮的按下态。开火键的按下图与常态图一样，所以额外做一个轻微缩放，
-     * 让玩家能感知到"按下去了"。
+     * 更新按钮的按下态：统一用轻微缩放做反馈，不依赖"换一张图"，
+     * 这样常态图和按下图是同一张也不会没有反应。
      */
     private static void SetButtonPressed(View view, boolean pressed) {
         view.setPressed(pressed);
-
-        if (R.id.fire != view.getId())
-            return;
 
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.HONEYCOMB)
             return;
