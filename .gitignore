@@ -1,0 +1,12 @@
+# 构建产物（由 build-apk/build.sh 生成，不入库）
+build/
+*.apk
+*.idsig
+*.keystore
+
+# 本地凭据等私有文件，禁止入库
+tmp.txt
+
+# 系统/编辑器垃圾文件
+.DS_Store
+Thumbs.db
