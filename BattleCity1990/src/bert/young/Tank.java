@@ -198,10 +198,11 @@ abstract class Tank extends Movable  {
             // 通过了地形检测，这里检测动态阻挡
             final int oldx = mPos.x;
             final int oldy = mPos.y;
-            SetPos(target.x, target.y);
+            // 连续移动用 SetMovePos，保留插值基准；否则渲染会退化成跳帧
+            SetMovePos(target.x, target.y);
             if (rWorld.HitTest(this) ||
                 rWorld.HitHeadquarters(this))  {
-                SetPos(oldx, oldy);
+                SetMovePos(oldx, oldy);
                 return false;
             }
 

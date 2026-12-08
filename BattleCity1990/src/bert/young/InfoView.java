@@ -39,23 +39,34 @@ class InfoView extends View {
         
         if (!GameWorld.Instance().IsPlaying()) 
             return;
-        
-        final int  offsetX = 20;
-        final int  offsetY = 14;
-        final int  iconLen = (int)(GameWorld.Instance().GetSceneWidth() * 0.047f);
+
+        PlayerTank  me = GameWorld.Instance().GetMe();
+        if (null == me)
+            return;
+
+        final int width  = getWidth()  - getPaddingLeft() - getPaddingRight();
+        final int height = getHeight() - getPaddingTop()  - getPaddingBottom();
+        if (width <= 0 || height <= 0)
+            return;
+
+        // 图标大小完全跟着面板大小走：10行敌人 + 3行生命 + 2行文字，共约17行
+        final int cell = Math.min(width / 2, height / 17);
+        if (cell <= 0)
+            return;
+
+        final int offsetX = getPaddingLeft() + (width  - 2 * cell) / 2;
+        final int offsetY = getPaddingTop()  + (height - 17 * cell) / 2;
         
         final int lifeOffset  = 28 * MyResource.RawTankSize();
         final int lifeIconRawSize = 16;
         final int enemyOffset = 6 * MyResource.RawTankSize();
         final int enemyIconRawSize = MyResource.RawTankSize();
         
-        mSrc.left    = enemyOffset;
-        mSrc.top     = 0;
-        mSrc.right   = mSrc.left + enemyIconRawSize ;
-        mSrc.bottom  = mSrc.top  + enemyIconRawSize ;
+        mSrc.set(enemyOffset, 0,
+                 enemyOffset + enemyIconRawSize, enemyIconRawSize);
         
         int  enemyCnt = 0;
-        // 画敌人坦克数量  图标的大小和地图格子大小一致
+        // 画敌人坦克数量
         for (int i = 0; i < 10; ++ i) {
             for (int j = 0; j < 2; ++ j) {
                 if (enemyCnt  >= GameWorld.Instance().GetRemainEnemy())
@@ -63,27 +74,18 @@ class InfoView extends View {
                 
                 ++ enemyCnt;
 
-                mDst.left    = offsetX + j * iconLen;
-                mDst.top     = offsetY + i * iconLen;
-                mDst.right   = mDst.left + iconLen;
-                mDst.bottom  = mDst.top  + iconLen;
+                mDst.set(offsetX + j * cell, offsetY + i * cell,
+                         offsetX + j * cell + cell, offsetY + i * cell + cell);
                 
                 canvas.drawBitmap(MyResource.GetSpirit(), mSrc, mDst, mPaint);
             }
         }
 
         // 画己方生命数量
-        PlayerTank  me = GameWorld.Instance().GetMe();
-        if (null == me)
-            return;
-
-        mSrc.left    = lifeOffset;
-        mSrc.top     = 0;
-        mSrc.right   = mSrc.left + lifeIconRawSize;
-        mSrc.bottom  = mSrc.top  + lifeIconRawSize;
+        mSrc.set(lifeOffset, 0,
+                 lifeOffset + lifeIconRawSize, lifeIconRawSize);
         
         int  lifeCnt = 0;
-        // 画己方坦克数量  图标的大小和地图格子大小一致
         for (int i = 0; i < 3; ++ i) {
             for (int j = 0; j < 2; ++ j) {
 
@@ -92,10 +94,9 @@ class InfoView extends View {
                 
                 ++ lifeCnt;
 
-                mDst.left    = offsetX + j * iconLen;
-                mDst.top     = offsetY + i * iconLen + 11 * iconLen;
-                mDst.right   = mDst.left + iconLen;
-                mDst.bottom  = mDst.top  + iconLen;
+                final int top = offsetY + (11 + i) * cell;
+                mDst.set(offsetX + j * cell, top,
+                         offsetX + j * cell + cell, top + cell);
                 
                 canvas.drawBitmap(MyResource.GetSpirit(), mSrc, mDst, mPaint);
             }
@@ -105,16 +106,12 @@ class InfoView extends View {
         if (BattleCity.smGameMode != GameMode.SINGLE)
             return;
         
-        String   str1 = "分数:";
-        String   str2 = "" + me.mScore;
-        
         mPaint.setColor(Color.WHITE);
-        mPaint.setTextSize(20);
+        mPaint.setTextSize(cell * 0.9f);
         mPaint.setTextAlign(Paint.Align.CENTER);
         
-        canvas.drawText(str1, 2 * offsetX, 14 + 15 * iconLen,
-                mPaint);
-        canvas.drawText(str2, 2 * offsetX, 14 + 16 * iconLen,
-                mPaint);
+        final float centerX = offsetX + cell;
+        canvas.drawText("分数", centerX, offsetY + 15 * cell, mPaint);
+        canvas.drawText("" + me.mScore, centerX, offsetY + 16.8f * cell, mPaint);
     }
 }

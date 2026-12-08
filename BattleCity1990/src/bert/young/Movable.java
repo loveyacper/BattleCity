@@ -50,6 +50,9 @@ abstract class Movable extends GameObject {
     
     /** 移动 */
     void   UpdateMove() {
+        // 记录本逻辑帧开始时的位置，绘制时在上一帧和本帧之间插值
+        SnapshotPos();
+
         if (Dir.NONE == mDir) {
             return;
         }

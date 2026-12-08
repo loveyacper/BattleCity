@@ -168,6 +168,9 @@ class PlayerTank extends Tank {
         
         final int rawTankSize = MyResource.RawTankSize();
         final GameWorld rWorld = GameWorld.Instance();
+        // 插值后的绘制坐标，避免18帧逻辑帧率下的跳跃感
+        final int renderX = RenderX();
+        final int renderY = RenderY();
 
         Bitmap bmp = null;
         if ((BattleCity.smGameMode == GameMode.CLIENT && this == rWorld.GetMe()) ||
@@ -192,8 +195,8 @@ class PlayerTank extends Tank {
                 mSrcRect.right  = mSrcRect.left + rawTankSize;
                 mSrcRect.bottom = mSrcRect.top  + rawTankSize;
 
-                mDstRect.left = mPos.x;
-                mDstRect.top  = mPos.y;
+                mDstRect.left = renderX;
+                mDstRect.top  = renderY;
                 mDstRect.right = mDstRect.left + GetBodySize();
                 mDstRect.bottom = mDstRect.top + GetBodySize();
                 
@@ -213,15 +216,15 @@ class PlayerTank extends Tank {
                 }
                 
                 canvas.save();
-                canvas.rotate(90 * coef, mPos.x + GetBodySize() / 2, mPos.y +  GetBodySize() / 2);
+                canvas.rotate(90 * coef, renderX + GetBodySize() / 2, renderY +  GetBodySize() / 2);
                 
                 mSrcRect.left = imgIdx * rawTankSize;
                 mSrcRect.top  = 0;
                 mSrcRect.right  = mSrcRect.left + rawTankSize;
                 mSrcRect.bottom = mSrcRect.top  + rawTankSize;
 
-                mDstRect.left = mPos.x;
-                mDstRect.top  = mPos.y;
+                mDstRect.left = renderX;
+                mDstRect.top  = renderY;
                 mDstRect.right = mDstRect.left + GetBodySize();
                 mDstRect.bottom = mDstRect.top + GetBodySize();
 
@@ -239,8 +242,8 @@ class PlayerTank extends Tank {
         final int explodePixelOffsetX = 29 * MyResource.RawTankSize();
         final int tankTypeNum = 14; // 14列坦克图片
         final int terrainTypeNum = 8; // 8列地形图片
-        mDstRect.left = mPos.x;
-        mDstRect.top  = mPos.y;
+        mDstRect.left = renderX;
+        mDstRect.top  = renderY;
         
         final int pixelOffsetX = 20 * MyResource.RawTankSize();
         

@@ -38,7 +38,10 @@ final class Bullet extends Movable {
     void    Paint(Canvas canvas) {
         if (!ObjectState.IsValid(mState))
             return;
-        
+
+        // 子弹速度很快，必须用插值后的坐标绘制，否则一帧一跳
+        final int renderX = RenderX();
+        final int renderY = RenderY();
         final int offsetPixelX = 29 * MyResource.RawTankSize();
 
         switch (GetState())
@@ -54,8 +57,8 @@ final class Bullet extends Movable {
             case RIGHT:
                 final int rawExplodeSize = MyResource.RawExplodeSize();
                 final int explodeSize    = mOwner.GetBodySize();
-                mDstRect.left   = mPos.x + GetBodySize() / 2 - explodeSize / 2;
-                mDstRect.top    = mPos.y + GetBodySize() / 2 - explodeSize / 2;
+                mDstRect.left   = renderX + GetBodySize() / 2 - explodeSize / 2;
+                mDstRect.top    = renderY + GetBodySize() / 2 - explodeSize / 2;
                 mDstRect.right  = mDstRect.left + explodeSize ;
                 mDstRect.bottom = mDstRect.top + explodeSize;
 
@@ -98,7 +101,9 @@ final class Bullet extends Movable {
             mSrcRect.top    = 0;
             mSrcRect.right  = mSrcRect.left + size;
             mSrcRect.bottom = mSrcRect.top  + size;
-            canvas.drawBitmap(MyResource.GetBulletBmp(), mSrcRect, GetBodyRect(), mPaint);
+            mDstRect.set(renderX, renderY,
+                         renderX + GetBodySize(), renderY + GetBodySize());
+            canvas.drawBitmap(MyResource.GetBulletBmp(), mSrcRect, mDstRect, mPaint);
             break;
         }
     }
@@ -151,6 +156,8 @@ final class Bullet extends Movable {
     /** 受伤 */
     void    OnHurt() {
         mHP  = 0;
+        // 爆炸点直接对齐逻辑坐标，避免插值造成拖影
+        SyncRenderPos();
         SetState(ObjectState.EXPLODE1);
     }
     

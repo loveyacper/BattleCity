@@ -5,69 +5,66 @@
   android:layout_width="fill_parent"
   android:layout_height="fill_parent">
   
-  <!-- 左侧的方向键 -->
+  <!-- 左侧的方向键：左右两侧都按权重平分剩余空间，屏幕比例不同也不会挤出屏幕 -->
    <LinearLayout android:orientation="vertical"
     android:id="@+id/padlayout"
-    android:layout_weight="0"
-    android:gravity="bottom|center"
-    android:layout_width="wrap_content"
+    android:layout_weight="1"
+    android:gravity="bottom|center_horizontal"
+    android:layout_width="0dp"
   	android:layout_height="fill_parent">
 
         <ImageView android:id="@+id/logoview"
   			  android:background="@null"
   			  android:src="@drawable/fc"
   			  android:scaleType="center"
-  			  android:layout_weight="8.0"
-  			  android:padding="3dp"
-              android:layout_width="fill_parent"  
-	          android:layout_height="wrap_content">
+  			  android:layout_weight="1"
+  			  android:padding="6dp"
+              android:layout_width="fill_parent"
+	          android:layout_height="0dp">
 	    </ImageView>
 	    
          <ImageButton android:id="@+id/pad"
             android:src="@drawable/pad_selector"
             android:background="@null"
-            android:layout_weight="1.0"
-            android:padding="3dp"            
-            android:layout_width="fill_parent" 
+            android:scaleType="fitCenter"
+            android:padding="6dp"
+            android:layout_width="fill_parent"
             android:layout_height="wrap_content"
           />
       
    </LinearLayout>
    
-   <!-- 中间的主游戏区 -->
-    <LinearLayout android:orientation="vertical"
-    	android:layout_width="wrap_content"
-  		android:layout_height="fill_parent">   
+   <!-- 中间的主游戏区：GameView 自己测量成正方形并居中 -->
+    <bert.young.GameView android:id="@+id/gameview"
+        android:layout_gravity="center_vertical"
+        android:layout_width="wrap_content"  
+        android:layout_height="wrap_content"/>
 
-        <bert.young.GameView android:id="@+id/gameview"
-              android:layout_width="fill_parent"  
-	          android:layout_height="fill_parent"/>
-	</LinearLayout>
- 
 	   
 	   <!-- 右侧的  开火 -->
-    <LinearLayout android:orientation="vertical"
-        android:gravity="bottom|left"
-    	android:layout_width="wrap_content"
+   <LinearLayout android:orientation="vertical"
+        android:gravity="bottom|center_horizontal"
+    	android:layout_weight="1"
+    	android:layout_width="0dp"
   		android:layout_height="fill_parent"> 
   		
   		<bert.young.InfoView android:id="@+id/infoview"
   			  android:background="@null"
   			  android:gravity="top|left"
-  			  android:layout_weight="8.0"
-  			  android:padding="3dp"
-              android:layout_width="wrap_content"  
-	          android:layout_height="wrap_content">
+  			  android:layout_weight="1"
+  			  android:padding="6dp"
+              android:layout_width="fill_parent"  
+	          android:layout_height="0dp">
 	    </bert.young.InfoView>
  	   
  	   <ImageButton android:id="@+id/fire" 
-            android:src="@drawable/fire_selector"
-            android:background="@null"
-            android:layout_weight="1.0"
-            android:padding="3dp"
-            android:layout_width="wrap_content" 
-            android:layout_height="wrap_content"/>
-            
+           android:src="@drawable/fire_selector"
+           android:background="@null"
+           android:scaleType="fitCenter"
+           android:padding="6dp"
+           android:layout_width="fill_parent" 
+           android:layout_height="wrap_content"/>
+           
 	</LinearLayout>
- 
+
 </LinearLayout>

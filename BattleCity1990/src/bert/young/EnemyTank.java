@@ -166,6 +166,10 @@ final class EnemyTank extends Tank {
         final GameWorld rWorld = GameWorld.Instance();
         final Rect  src = mSrcRect;
         final Rect  dst = mDstRect;
+        // 插值后的绘制坐标，避免18帧逻辑帧率下的跳跃感
+        final int   renderX  = RenderX();
+        final int   renderY  = RenderY();
+        final int   bodySize = GetBodySize();
         
         if (mState.equals(ObjectState.NORMAL))  {
             if (mStateChanged) {
@@ -213,30 +217,32 @@ final class EnemyTank extends Tank {
                 src.right  = src.left + rawTankSize;
             }
     
+            dst.set(renderX, renderY, renderX + bodySize, renderY + bodySize);
+
             switch (mFaceDir)     {
             case UP:
-                canvas.drawBitmap(MyResource.GetSpirit(), src, GetBodyRect(), mPaint);
+                canvas.drawBitmap(MyResource.GetSpirit(), src, dst, mPaint);
                 break;
                 
             case DOWN:
                 canvas.save();
-                canvas.rotate(90 * 2, mPos.x + rWorld.GetGridWidth(), mPos.y +  rWorld.GetGridWidth());
-                canvas.drawBitmap(MyResource.GetSpirit(), src, GetBodyRect(), mPaint);
+                canvas.rotate(90 * 2, renderX + rWorld.GetGridWidth(), renderY +  rWorld.GetGridWidth());
+                canvas.drawBitmap(MyResource.GetSpirit(), src, dst, mPaint);
                 canvas.restore();
                     
                 break;
 
             case LEFT:
                 canvas.save();
-                canvas.rotate(90 * 3, mPos.x + rWorld.GetGridWidth(), mPos.y +  rWorld.GetGridWidth());
-                canvas.drawBitmap(MyResource.GetSpirit(), src, GetBodyRect(), mPaint);
+                canvas.rotate(90 * 3, renderX + rWorld.GetGridWidth(), renderY +  rWorld.GetGridWidth());
+                canvas.drawBitmap(MyResource.GetSpirit(), src, dst, mPaint);
                 canvas.restore();
                 break;
                 
             case RIGHT:
                 canvas.save();
-                canvas.rotate(90 * 1, mPos.x + rWorld.GetGridWidth(), mPos.y +  rWorld.GetGridWidth());
-                canvas.drawBitmap(MyResource.GetSpirit(), src, GetBodyRect(), mPaint);
+                canvas.rotate(90 * 1, renderX + rWorld.GetGridWidth(), renderY +  rWorld.GetGridWidth());
+                canvas.drawBitmap(MyResource.GetSpirit(), src, dst, mPaint);
                 canvas.restore();
                 break;
 
@@ -249,8 +255,8 @@ final class EnemyTank extends Tank {
             final int pixelOffsetX = 20 * MyResource.RawTankSize();
             final int explodePixelOffsetX = 29 * MyResource.RawTankSize();
             
-            dst.left = mPos.x;    
-            dst.top  = mPos.y;
+            dst.left = renderX;
+            dst.top  = renderY;
             switch (GetState()) {
             case BORN1:
             case BORN2:

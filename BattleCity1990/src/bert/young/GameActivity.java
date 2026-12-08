@@ -12,6 +12,7 @@ import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.View.OnTouchListener;
@@ -146,21 +147,18 @@ public class GameActivity extends Activity implements OnTouchListener {
         //float density  = metric.density;      // 屏幕密度（0.75 / 1.0 / 1.5）
         //int densityDpi = metric.densityDpi;  // 屏幕密度DPI（120 / 160 / 240）
         
-        // 游戏区保持正方形，刚好装满IMAGE_NUM张图片
-        // 2013.1.29 为了不使用float坐标，这里让STEP是4的倍数，STEP/4成为尺寸基本单元
-        final int  marginTotal = height % (2 * Map.IMAGE_NUM * 8);
-        final int  worldSize   = height - marginTotal;
-        Log.d(TAG, "Gameworld size " + worldSize);
-        // world size = step * 4 * 13;
-        LinearLayout.LayoutParams  params  =  new LinearLayout.LayoutParams(worldSize, worldSize);  
-        params.leftMargin =  params.topMargin = params.rightMargin = params.bottomMargin = marginTotal / 2;  
-        GameView view = (GameView) rootLayout.findViewById(R.id.gameview);
-        view.setLayoutParams(params);
+        // 游戏区尺寸由 GameView.onMeasure 自己算：取可用空间的短边，
+        // 并保证是 2*IMAGE_NUM*8 的整数倍（STEP 需要能被4整除）。
+        // 这里不再按屏幕高度写死大小，避免窄屏/宽屏下按钮被挤出屏幕。
+
+        // 方向键和开火键的尺寸跟着屏幕高度走，小屏不会挤满侧栏，大屏也不会显得过小
+        final int controlSize = Math.min((int) (height * 0.38f), (int) (width * 0.26f));
 
         // 注册按钮事件    
         View padBtn = this.findViewById(R.id.pad);
         MyResource.Assert(null != padBtn, "Can not find pad button");
         
+        SetControlSize(padBtn, controlSize);
         padBtn.setOnTouchListener(this);
         padBtn.setFocusable(true);
         padBtn.setFocusableInTouchMode(true);      
@@ -168,9 +166,17 @@ public class GameActivity extends Activity implements OnTouchListener {
         View fireBtn = this.findViewById(R.id.fire);
         MyResource.Assert(null != fireBtn, "Can not find fire button");
 
+        SetControlSize(fireBtn, controlSize);
         fireBtn.setOnTouchListener(this);
         fireBtn.setFocusable(true);
         fireBtn.setFocusableInTouchMode(true);
+    }
+
+    /** 设置按钮的触摸区域高度，宽度跟随所在侧栏 */
+    private static void SetControlSize(View view, int size) {
+        ViewGroup.LayoutParams params = view.getLayoutParams();
+        params.height = size;
+        view.setLayoutParams(params);
     }
 
     @Override
@@ -273,7 +279,9 @@ public class GameActivity extends Activity implements OnTouchListener {
             mPadCenter.x = mPadRect.left + (mPadRect.right - mPadRect.left) / 2;
             mPadCenter.y = mPadRect.top + (mPadRect.bottom - mPadRect.top) / 2;
             
-            final int radius = 15;
+            // 中心死区按方向键实际大小取（约为边长的 1/20），太大容易点不出方向
+            final int radius = Math.max(8,
+                    Math.min(mPadRect.width(), mPadRect.height()) / 20);
             mInvalidRect.top = mPadCenter.y - radius;
             mInvalidRect.bottom = mPadCenter.y + radius;
             mInvalidRect.left   = mPadCenter.x - radius;

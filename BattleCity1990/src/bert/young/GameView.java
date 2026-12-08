@@ -20,6 +20,11 @@ import android.view.SurfaceView;
 
 public class GameView extends SurfaceView implements SurfaceHolder.Callback {
     private static final String  TAG = "GameView";
+    /** 目标渲染帧率（逻辑帧率见 GameWorld.FPS） */
+    private static final int     RENDER_FPS = 60;
+    private static final long    RENDER_FRAME_INTERVAL = 1000L / RENDER_FPS;
+    /** 游戏区边长必须是 STEP*4*IMAGE_NUM 的整数倍，这里取最小单元 */
+    private static final int     SIZE_UNIT = 2 * Map.IMAGE_NUM * 8;
     private SurfaceHolder   mHolder = null;
     private GameThread      mThread = null;
     
@@ -259,29 +264,38 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback {
             final GameWorld  gameWorld = GameWorld.Instance();
             Log.d(TAG, "Enter gamethread " + Thread.currentThread().getId());
             while (mRunning) {
-                final long now = System.currentTimeMillis();
-                Canvas  canvas = null;
+                final long frameStart = System.currentTimeMillis();
                 
-                TimerManager.Instance().UpdateTimers(now);
+                TimerManager.Instance().UpdateTimers(frameStart);
                 ProcessAction();
                 ProcessBluetoothMsg();
                 
+                final long now = System.currentTimeMillis();
                 if (gameWorld.ShouldUpdate(now)) {
                     gameWorld.UpdateWorld();
                 }
-                else {
-                    try {
-                        canvas = mHolder.lockCanvas();
-                        gameWorld.PaintWorld(canvas);
-                    } catch(Exception exp) {
-                        exp.printStackTrace();
-                    } finally {
-                        if (null != canvas) 
-                            mHolder.unlockCanvasAndPost(canvas);
-                    }
 
+                // 逻辑帧是18帧，绘制时用插值把两次逻辑帧之间的位移补出来
+                GameObject.SetRenderAlpha(gameWorld.GetRenderAlpha(now));
+
+                Canvas  canvas = null;
+                try {
+                    canvas = mHolder.lockCanvas();
+                    if (null != canvas)
+                        gameWorld.PaintWorld(canvas);
+                } catch(Exception exp) {
+                    exp.printStackTrace();
+                } finally {
+                    if (null != canvas) 
+                        mHolder.unlockCanvasAndPost(canvas);
+                }
+
+                // 按目标渲染帧率节流，避免空转吃满CPU
+                final long sleepTime = RENDER_FRAME_INTERVAL
+                        - (System.currentTimeMillis() - frameStart);
+                if (sleepTime > 0) {
                     try {
-                        Thread.sleep(1);
+                        Thread.sleep(sleepTime);
                     } catch (InterruptedException e) {
                     }
                 }
@@ -299,6 +313,26 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback {
         mHolder.addCallback(this);
         setFocusable(true);
         setKeepScreenOn(true);
+    }
+
+    /**
+     * 游戏区必须是正方形，且边长要是 SIZE_UNIT 的整数倍（保证 STEP 能被4整除）。
+     * 这里按可用空间自己算大小，不再依赖 Activity 按屏幕高度硬算，
+     * 这样不同比例、不同分辨率的屏幕都能摆正。
+     */
+    @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        final int availWidth  = MeasureSpec.getSize(widthMeasureSpec);
+        final int availHeight = MeasureSpec.getSize(heightMeasureSpec);
+
+        int size = Math.min(availWidth, availHeight);
+        if (size < SIZE_UNIT) {
+            size = SIZE_UNIT;
+        } else {
+            size -= size % SIZE_UNIT;
+        }
+
+        setMeasuredDimension(size, size);
     }
 
     @Override

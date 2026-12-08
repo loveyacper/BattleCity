@@ -4,6 +4,7 @@ import java.io.InputStream;
 import bert.young.Bluetooth.EnemyBornMsg;
 import bert.young.Bluetooth.PlayerBornMsg;
 import bert.young.Movable.Dir;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -189,13 +190,15 @@ final class GameWorld {
     /** 初始化 */
     public boolean Init() {
         GameView  view = GameView.Instance();
-        if (view.getWidth() != view.getHeight()) {
-            Log.e(TAG, "You must assure view is square, width == height");
+        // 游戏区是正方形；这里取短边，兼容个别机型测量出的细微偏差
+        final int sceneWidth = Math.min(view.getWidth(), view.getHeight());
+        if (sceneWidth <= 0) {
+            Log.e(TAG, "Invalid view size " + view.getWidth() + " x " + view.getHeight());
             return false;
         }
 
         mMap  = new Map();
-        mMap.Init(view.getWidth());
+        mMap.Init(sceneWidth);
 
         mStage = Misc.GetDefaultStage();
         if (mStage < 1)    mStage = 1;
@@ -266,6 +269,9 @@ final class GameWorld {
     
     /** 决定是否执行逻辑帧 */
     public boolean ShouldUpdate(final long  now) {
+        if (null == mMap)  // 初始化失败时不做任何逻辑，避免空指针
+            return false;
+
         switch (mState) {
         case NONE:
             Log.d(TAG, "State none");
@@ -357,6 +363,23 @@ final class GameWorld {
         return false;
     }
 
+    /**
+     * 渲染插值系数：逻辑帧率只有18帧，绘制时在"上一个逻辑帧"和"当前逻辑帧"之间插值，
+     * 让子弹、坦克这类快速物体看起来是连续移动，而不是一帧跳一段。
+     * @return 0 表示刚完成一次逻辑帧，1 表示即将进入下一次逻辑帧
+     */
+    public float GetRenderAlpha(final long now) {
+        if (GameState.PLAYING != mState)
+            return 1.0f;
+
+        final long frameStart = mStartTime + mLoopCnt * 1000L / FPS;
+        if (now <= frameStart)
+            return 0.0f;
+
+        final float alpha = (now - frameStart) / (1000.0f / FPS);
+        return alpha > 1.0f ? 1.0f : alpha;
+    }
+
     public   int  GetRemainEnemy() {
         if (null == mEnemyMgr)
             return 0;
@@ -429,6 +452,9 @@ final class GameWorld {
     
     /** 绘制游戏世界 */
     public void PaintWorld(Canvas   canvas) {
+        if (null == mMap)  // 初始化还没完成（极少见，例如surface提前创建）
+            return;
+
         // 首先清除画布
         canvas.drawColor(Color.BLACK);
 
@@ -622,13 +648,17 @@ final class GameWorld {
             break;
             
         case LOSE:
-            // 画GAMEOVER，结束游戏
-            mDstRect.left = GetSceneWidth() / 2 - MyResource.GetOver().getWidth() / 2;
-            mDstRect.top  = GetSceneWidth() / 2 - MyResource.GetOver().getHeight() / 2;
-            mDstRect.right = mDstRect.left +  MyResource.GetOver().getWidth() ;
-            mDstRect.bottom = mDstRect.top +  MyResource.GetOver().getHeight() ;
+            // 画GAMEOVER，结束游戏；按场景宽度等比缩放，避免大屏上字太小
+            final Bitmap overBmp = MyResource.GetOver();
+            final int overWidth  = GetSceneWidth() * 2 / 5;
+            final int overHeight = (0 == overBmp.getWidth()) ? 0
+                    : overWidth * overBmp.getHeight() / overBmp.getWidth();
+            mDstRect.left   = (GetSceneWidth() - overWidth) / 2;
+            mDstRect.top    = (GetSceneWidth() - overHeight) / 2;
+            mDstRect.right  = mDstRect.left + overWidth;
+            mDstRect.bottom = mDstRect.top  + overHeight;
 
-            canvas.drawBitmap(MyResource.GetOver(), null, mDstRect, mPaint);
+            canvas.drawBitmap(overBmp, null, mDstRect, mPaint);
             
             // 画边界
             canvas.drawLine(0, 0, GetSceneWidth(), 0, mBorderPaint);
