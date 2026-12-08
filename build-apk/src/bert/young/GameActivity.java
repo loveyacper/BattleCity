@@ -159,15 +159,17 @@ public class GameActivity extends Activity implements OnTouchListener {
                 ? sizeUnit : available - available % sizeUnit;
         final int sideWidth = Math.max(0, (width - gameSize) / 2);
 
-        // 方向键/开火键尽量做大：宽度铺满侧栏，高度不超过侧栏宽度，
-        // 也不超过屏幕高度的 62%（给上面的 LOGO/信息区留位置）
-        final int controlSize = Math.min(sideWidth, (int) (height * 0.62f));
+        // 方向键尽量做大：宽度铺满侧栏，高度不超过侧栏宽度，
+        // 也不超过屏幕高度的 62%（给上面的 LOGO 留位置）
+        final int padSize  = Math.min(sideWidth, (int) (height * 0.62f));
+        // 开火键保持原来的大小
+        final int fireSize = Math.min((int) (height * 0.38f), (int) (width * 0.26f));
 
         // 注册按钮事件    
         View padBtn = this.findViewById(R.id.pad);
         MyResource.Assert(null != padBtn, "Can not find pad button");
         
-        SetControlSize(padBtn, controlSize);
+        SetControlSize(padBtn, padSize);
         padBtn.setOnTouchListener(this);
         padBtn.setFocusable(true);
         padBtn.setFocusableInTouchMode(true);      
@@ -175,7 +177,7 @@ public class GameActivity extends Activity implements OnTouchListener {
         View fireBtn = this.findViewById(R.id.fire);
         MyResource.Assert(null != fireBtn, "Can not find fire button");
 
-        SetControlSize(fireBtn, controlSize);
+        SetControlSize(fireBtn, fireSize);
         fireBtn.setOnTouchListener(this);
         fireBtn.setFocusable(true);
         fireBtn.setFocusableInTouchMode(true);
@@ -207,7 +209,6 @@ public class GameActivity extends Activity implements OnTouchListener {
     
     private boolean mInit       = false;
     private Rect    mPadRect    = new Rect();
-    private Rect    mInvalidRect= new Rect(); // 方向键的中心矩形不起作用
     private Point   mPadCenter  = new Point();
     private Rect    mFireRect   = new Rect();
     // 记录按下的第一个按钮的左上角坐标；因为按下的第二个坐标点将以它为原点而不是(0, 0)
@@ -237,10 +238,6 @@ public class GameActivity extends Activity implements OnTouchListener {
     private ButtonType GetButton(float xx, float yy) {
         int x = (int)xx;
         int y = (int)yy;
-
-        if (mInvalidRect.contains(x, y)) {
-            return   ButtonType.NONE;
-        }
 
         if (mPadRect.contains(x, y)) {
             final int  deltaX = x - mPadCenter.x;
@@ -287,14 +284,6 @@ public class GameActivity extends Activity implements OnTouchListener {
             // 获取方向键中心点  圆心
             mPadCenter.x = mPadRect.left + (mPadRect.right - mPadRect.left) / 2;
             mPadCenter.y = mPadRect.top + (mPadRect.bottom - mPadRect.top) / 2;
-            
-            // 中心死区按方向键实际大小取（约为边长的 1/20），太大容易点不出方向
-            final int radius = Math.max(8,
-                    Math.min(mPadRect.width(), mPadRect.height()) / 20);
-            mInvalidRect.top = mPadCenter.y - radius;
-            mInvalidRect.bottom = mPadCenter.y + radius;
-            mInvalidRect.left   = mPadCenter.x - radius;
-            mInvalidRect.right  = mPadCenter.x + radius;
 
             View  fBtn = this.findViewById(R.id.fire);
             fBtn.getGlobalVisibleRect(mFireRect, new Point());
