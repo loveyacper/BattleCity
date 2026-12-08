@@ -211,9 +211,6 @@ public class GameActivity extends Activity implements OnTouchListener {
     private Rect    mPadRect    = new Rect();
     private Point   mPadCenter  = new Point();
     private Rect    mFireRect   = new Rect();
-    // 记录按下的第一个按钮的左上角坐标；因为按下的第二个坐标点将以它为原点而不是(0, 0)
-    private int  mOffsetX ;
-    private int  mOffsetY ;
     private int  mMoveCnt;
     
     enum  ButtonType {
@@ -271,6 +268,20 @@ public class GameActivity extends Activity implements OnTouchListener {
         return  ButtonType.NONE;
     }
 
+    /**
+     * 把事件坐标换算成屏幕坐标后再判定按键。
+     * 必须用"收到该事件的 View"自己的原点，不能共用一份偏移量：
+     * 方向键和开火键是两个 View，同时按下时各自的坐标系不一样。
+     */
+    private ButtonType GetButtonAt(View view, MotionEvent event, int actionIndex) {
+        final boolean isPad   = (R.id.pad == view.getId());
+        final int     originX = isPad ? mPadRect.left : mFireRect.left;
+        final int     originY = isPad ? mPadRect.top  : mFireRect.top;
+
+        return  GetButton((int)event.getX(actionIndex) + originX,
+                          (int)event.getY(actionIndex) + originY);
+    }
+
     @Override
     public boolean onTouch(View view, MotionEvent event) {
         if (!mInit) {
@@ -315,25 +326,19 @@ public class GameActivity extends Activity implements OnTouchListener {
 
         switch (action) {
         case MotionEvent.ACTION_UP:
-            if (pMe.mDir != Dir.NONE) {
-                mOffsetX = mOffsetY = 0;
-                
+            // 只松开真正抬手的那个键；另一个键（比如一直按着的开火）保持按下状态
+            view.setPressed(false);
+
+            // 只有抬的是方向键才需要停下/滑行，否则松开开火键会把正在移动的坦克停住
+            if (R.id.pad == viewId && pMe.mDir != Dir.NONE) {
                 UserAction  act = new UserAction(UserActionType.ACTION_UP);
                 thread.PushAction(act);
             }
-             // 这里的view有错误：假如先按住方向不松，再按子弹不松；
-            // 接着松开方向；最后松开子弹；那么，子弹按钮将不会得到释放
-            // 由于不确定是哪个view，因此都释放即可;            
-            findViewById(R.id.pad).setPressed(false);
-            findViewById(R.id.fire).setPressed(false);
             
             break;
 
         case MotionEvent.ACTION_MOVE:
-            // 先调整事件的坐标相对原点
-            event.offsetLocation(mOffsetX, mOffsetY);
-            
-            ButtonType  type = GetButton(event.getX(actionIndex), event.getY(actionIndex));
+            ButtonType  type = GetButtonAt(view, event, actionIndex);
             switch (type) {
             case UP:
             case DOWN:
@@ -350,9 +355,13 @@ public class GameActivity extends Activity implements OnTouchListener {
                 break;
 
             default:    
-                pMe.SetDir(Dir.NONE);
-                if (BattleCity.smGameMode != GameMode.SINGLE) {
-                    pMe.SendMoveMsg(Dir.NONE);    
+                // 只有方向键的手指滑出按钮才表示"停下"；
+                // 开火键的手指滑出开火区域不能把正在移动的坦克停住
+                if (R.id.pad == viewId) {
+                    pMe.SetDir(Dir.NONE);
+                    if (BattleCity.smGameMode != GameMode.SINGLE) {
+                        pMe.SendMoveMsg(Dir.NONE);    
+                    }
                 }
                 break;
             }
@@ -364,18 +373,12 @@ public class GameActivity extends Activity implements OnTouchListener {
             
             switch (viewId) {
             case R.id.fire:
-                mOffsetX = mFireRect.left;
-                mOffsetY = mFireRect.top;
-                
                 UserAction  act = new UserAction(UserActionType.ACTION_FIRE);
                 thread.PushAction(act);
                 break;
 
             case R.id.pad:
-                mOffsetX = mPadRect.left;
-                mOffsetY = mPadRect.top;
-    
-                type = GetButton(event.getRawX(), event.getRawY());
+                type = GetButtonAt(view, event, actionIndex);
                 switch (type) {
                 case UP:
                 case DOWN:
@@ -401,8 +404,7 @@ public class GameActivity extends Activity implements OnTouchListener {
             break;
 
         case MotionEvent.ACTION_POINTER_DOWN:   
-            event.offsetLocation(mOffsetX, mOffsetY);
-            type = GetButton(event.getX(actionIndex), event.getY(actionIndex));            
+            type = GetButtonAt(view, event, actionIndex);
             switch (type) {
             case UP:
             case DOWN:
@@ -427,8 +429,7 @@ public class GameActivity extends Activity implements OnTouchListener {
             break;
             
         case MotionEvent.ACTION_POINTER_UP:
-            event.offsetLocation(mOffsetX, mOffsetY);
-            type = GetButton(event.getX(actionIndex), event.getY(actionIndex));
+            type = GetButtonAt(view, event, actionIndex);
             
             switch (type) {
             case UP:
