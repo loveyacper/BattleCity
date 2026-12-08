@@ -27,7 +27,7 @@
             android:src="@drawable/pad_selector"
             android:background="@null"
             android:scaleType="fitCenter"
-            android:padding="6dp"
+            android:padding="2dp"
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
           />
@@ -61,7 +61,7 @@
            android:src="@drawable/fire_selector"
            android:background="@null"
            android:scaleType="fitCenter"
-           android:padding="6dp"
+           android:padding="2dp"
            android:layout_width="fill_parent" 
            android:layout_height="wrap_content"/>
            

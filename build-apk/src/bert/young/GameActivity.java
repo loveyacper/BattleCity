@@ -151,8 +151,17 @@ public class GameActivity extends Activity implements OnTouchListener {
         // 并保证是 2*IMAGE_NUM*8 的整数倍（STEP 需要能被4整除）。
         // 这里不再按屏幕高度写死大小，避免窄屏/宽屏下按钮被挤出屏幕。
 
-        // 方向键和开火键的尺寸跟着屏幕高度走，小屏不会挤满侧栏，大屏也不会显得过小
-        final int controlSize = Math.min((int) (height * 0.38f), (int) (width * 0.26f));
+        // 侧栏宽度：与 GameView.onMeasure 的算法保持一致（短边向下取整到 SIZE_UNIT 的倍数），
+        // 剩余宽度左右平分
+        final int sizeUnit  = 2 * Map.IMAGE_NUM * 8;
+        final int available = Math.min(width, height);
+        final int gameSize  = available < sizeUnit
+                ? sizeUnit : available - available % sizeUnit;
+        final int sideWidth = Math.max(0, (width - gameSize) / 2);
+
+        // 方向键/开火键尽量做大：宽度铺满侧栏，高度不超过侧栏宽度，
+        // 也不超过屏幕高度的 62%（给上面的 LOGO/信息区留位置）
+        final int controlSize = Math.min(sideWidth, (int) (height * 0.62f));
 
         // 注册按钮事件    
         View padBtn = this.findViewById(R.id.pad);
