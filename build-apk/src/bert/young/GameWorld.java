@@ -169,7 +169,7 @@ final class GameWorld {
     
     /** 当前关卡数 */
     private int mStage      = 1;
-    private static final int MAX_STAGE = 35;
+    static final int MAX_STAGE = 35;
 
     /** 画笔 */
     private Paint mPaint = new Paint();

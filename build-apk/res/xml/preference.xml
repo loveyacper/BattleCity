@@ -14,11 +14,11 @@
 		android:summary="@string/vibrate_summary"
 		android:defaultValue="false" />
 		
-	<EditTextPreference
-		android:key="selectstage"
-		android:defaultValue="1"
-		android:numeric="integer|decimal"		
-		android:title="@string/stage_title"/>
+	<CheckBoxPreference
+		android:key="randomstage"
+		android:title="@string/random_stage_title"
+		android:summary="@string/random_stage_summary"
+		android:defaultValue="false" />
 
   <ListPreference
         android:entries="@array/lifenum_entries" android:negativeButtonText="@string/cancel" android:dialogTitle="@string/life_title" android:entryValues="@array/lifenum_values" android:title="@string/life_title" android:key="life">

@@ -1,5 +1,6 @@
 package bert.young;
 
+import java.util.Random;
 import android.content.Context;
 import android.os.Bundle;
 import android.preference.PreferenceActivity;
@@ -33,20 +34,24 @@ public class PrefActivity extends PreferenceActivity{
         return Integer.parseInt(lifeNum);
     }
     
-    /** Get the selected stage */      
-    public static int getStage(Context context) {
-        String    stageNo = PreferenceManager.getDefaultSharedPreferences(context)
-        .getString("selectstage", "1");
+    /** 偏好设置里"随机关卡"的 key */
+    static final String KEY_RANDOM_STAGE = "randomstage";
 
-        int stage = 1;
-        try {
-            stage = Integer.parseInt(stageNo);
+    private static final Random smRand = new Random();
+
+    /**
+     * 起始关卡：勾选了"随机关卡"就在 1 ~ MAX_STAGE 之间随机，
+     * 否则固定从第 1 关开始。
+     */
+    public static int getStage(Context context) {
+        final boolean random = PreferenceManager.getDefaultSharedPreferences(context)
+        .getBoolean(KEY_RANDOM_STAGE, false);
+
+        if (random) {
+            return  1 + smRand.nextInt(GameWorld.MAX_STAGE);
         }
-        catch(Exception e) {
-            stage = 1;
-        }
-        
-        return stage;
+
+        return 1;
     }
 }
 
