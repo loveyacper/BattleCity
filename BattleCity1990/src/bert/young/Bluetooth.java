@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
+import java.util.Collections;
 import java.util.UUID;
 import java.util.Set;
 import bert.young.GameView.GameThread;
@@ -34,21 +35,15 @@ final class Bluetooth {
     public static Bluetooth Instance() {
         return smBluetooth;
     }
-    /** 私有构造函数 */
+    /** 私有构造函数：只拿适配器，不做任何开关蓝牙的动作 */
     private Bluetooth() {
         mAdapter = BluetoothAdapter.getDefaultAdapter();
-        Disable();
     }
         
     /** 初始化蓝牙设备 参数是主线程的handler */
     boolean  Init(Handler  handler) {
         mHandler = handler;
         return  null != mAdapter;    
-    }
-    
-    /** */
-    void Disable() {
-        if (mAdapter != null)   mAdapter.disable();
     }
     
     /** 开始监听 */
@@ -77,6 +72,9 @@ final class Bluetooth {
     
     /** 启动蓝牙通信线程 */
     void StartNetThread() {
+        if (null == mNetThread)
+            return;
+
         Cancel();
         mNetThread.start();
     }
@@ -98,23 +96,25 @@ final class Bluetooth {
     void Cancel() {
         if (null != mListenThread) {
             mListenThread.StopListen();
+            mListenThread = null;
         }
         
         if (null != mConnectThread) {
             mConnectThread.StopConnect();
+            mConnectThread = null;
         }
         
-        if (null != mAdapter) {
+        if (null != mAdapter && mAdapter.isEnabled()) {
             mAdapter.cancelDiscovery();
         }
     }
     
-    /** 获取已配对的蓝牙设备 */
+    /** 获取已配对的蓝牙设备；没有蓝牙或没打开时返回空集合 */
     Set<BluetoothDevice> GetBonded() {
-        if (null != mAdapter) {
+        if (null != mAdapter && mAdapter.isEnabled()) {
             return mAdapter.getBondedDevices();
         }
-        return  null;
+        return  Collections.emptySet();
     }
     
     /** 通信线程发送消息 */
@@ -126,14 +126,18 @@ final class Bluetooth {
     
     /** 是否启用了蓝牙设备 */
     boolean IsBluetoothEnabled() {
-        return  mAdapter.isEnabled();
+        return  null != mAdapter && mAdapter.isEnabled();
     }
     /** 是否可被搜索 */
     boolean  IsDiscoverable() {
-        return mAdapter.getScanMode() == BluetoothAdapter.SCAN_MODE_CONNECTABLE_DISCOVERABLE;
+        return  null != mAdapter &&
+                mAdapter.getScanMode() == BluetoothAdapter.SCAN_MODE_CONNECTABLE_DISCOVERABLE;
     }
-    /** 开始搜索蓝牙设备 */
+    /** 开始搜索蓝牙设备；蓝牙没开时直接返回，不做任何动作 */
     void  StartDiscoverary() {
+        if (null == mAdapter || !mAdapter.isEnabled())
+            return;
+
         if (mAdapter.isDiscovering()) {
             mAdapter.cancelDiscovery();
         }
@@ -162,19 +166,24 @@ final class Bluetooth {
         public void run()  {
             Log.d(TAG, "Enter listening thread!");
             setName("AcceptThread");
-            mAdapter.cancelDiscovery();
-            
+
+            BluetoothServerSocket  listenSock = null;
             try {
-                mListenSock = mAdapter.listenUsingRfcommWithServiceRecord(DEVICE_NAME,
+                listenSock = mAdapter.listenUsingRfcommWithServiceRecord(DEVICE_NAME,
                         BATTLECITY_UUID);
             } catch (IOException e) {
                 Log.e(TAG, "Can not create listen sock");
                 return;
             }
-            
+
+            synchronized (this) {
+                mListenSock = listenSock;
+            }
+
+            // 用局部引用 accept，Cancel() 里 StopListen() 只会 close 这个 socket
             BluetoothSocket  acceptSock = null;
             try {
-                acceptSock = mListenSock.accept(LISTEN_TIME * 1000);
+                acceptSock = listenSock.accept(LISTEN_TIME * 1000);
             } catch (IOException e) {
                 Log.e(TAG, "Exception when listen ");
                 acceptSock = null;
@@ -207,25 +216,33 @@ final class Bluetooth {
         }
 
         public void run() {
-            Log.i(TAG, "BEGIN ConnectThread, server device = " + mSvrDevice.getName());
             setName("ConnectThread");
-            mAdapter.cancelDiscovery();
-            
-            BluetoothSocket result = mSocket;
-            try {
-                mSocket.connect();
-            } catch (IOException e) {
-                Log.e(TAG, "Connect exception");
-                StopConnect();
-                result = null;
+            Log.i(TAG, "BEGIN ConnectThread, server device = " + mSvrDevice.getName());
+
+            // 用局部引用，避免 Cancel() 把成员变量置空后这里出现空指针
+            final BluetoothSocket socket = mSocket;
+            boolean connected = false;
+
+            if (null != socket) {
+                try {
+                    socket.connect();
+                    connected = true;
+                } catch (IOException e) {
+                    Log.e(TAG, "Connect exception");
+                    try {
+                        socket.close();
+                    } catch (IOException e2) {
+                        e2.printStackTrace();
+                    }
+                }
             }
-            
+
             mSocket = null;
             Message  msg = new Message();
             msg.what     = BattleCity.MSG_CONNECTED;
-            msg.obj      = result;
+            msg.obj      = connected ? socket : null;
             mHandler.sendMessage(msg);
-            Log.i(TAG, "exit ConnectThread, connect " + (result == null ? "failed" : "success"));
+            Log.i(TAG, "exit ConnectThread, connect " + (connected ? "success" : "failed"));
         }
 
         private void StopConnect() {
@@ -266,6 +283,9 @@ final class Bluetooth {
         }
 
         boolean  SendMessage(MsgBase msg)  {
+            if (null == mOutput)
+                return  false;
+
             boolean  success = true;
             if (!msg.Serialize(mOutput))
                 success = false;
@@ -286,7 +306,8 @@ final class Bluetooth {
         /** 投递消息给游戏线程 */
         private boolean PostPackage(ByteBuffer  pkg) {
             MsgBase msg = null;
-            switch (pkg.getInt()) {
+            final int msgType = pkg.getInt();
+            switch (msgType) {
             case SERVER_READY:
                 msg = new ServerReadyMsg();
                 msg.mMsgType = SERVER_READY;
@@ -353,7 +374,7 @@ final class Bluetooth {
                 break;
                 
             default:
-                Log.e(TAG, "what the fuck msgtype " + pkg.getInt());
+                Log.e(TAG, "Unknown msg type " + msgType);
                 return false;
             }
 
@@ -367,6 +388,12 @@ final class Bluetooth {
         /** 通信线程运行 */
         public void run()  {
             Log.d(TAG, "Enter net thread!");
+
+            if (null == mInput || null == mOutput) {
+                Log.e(TAG, "Socket stream is not ready");
+                StopNet();
+                return;
+            }
 
             ByteBuffer  recvBuf = ByteBuffer.allocate(1024);
             byte[]      tmpBuf  = new byte[1024];

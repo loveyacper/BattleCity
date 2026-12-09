@@ -296,8 +296,8 @@ public class BattleCity extends Activity {
     protected void onDestroy() {
         super.onDestroy();
         Log.d(TAG, "Destroy battle city");
+        // 只取消自己发起的操作，不去开关系统的蓝牙开关
         mBluetooth.Cancel();
-        mBluetooth.Disable();
         unregisterReceiver(m_receiver);
     }
 
