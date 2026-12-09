@@ -192,8 +192,8 @@ public class GameActivity extends Activity implements OnTouchListener {
     }
 
     /**
-     * 更新按钮的按下态：统一用轻微缩放做反馈，不依赖"换一张图"，
-     * 这样常态图和按下图是同一张也不会没有反应。
+     * 更新按钮的按下态：方向键和开火键都用轻微缩放做反馈，
+     * 不依赖"换一张图"，常态图和按下图是同一张也能感知到按下。
      */
     private static void SetButtonPressed(View view, boolean pressed) {
         view.setPressed(pressed);

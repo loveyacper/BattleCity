@@ -58,7 +58,7 @@
 	    </bert.young.InfoView>
  	   
  	   <ImageButton android:id="@+id/fire" 
-           android:src="@drawable/fire_selector"
+           android:src="@drawable/fire"
            android:background="@null"
            android:scaleType="fitCenter"
            android:padding="6dp"
