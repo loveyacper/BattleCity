@@ -58,7 +58,8 @@ class InfoView extends View {
         final int offsetY = getPaddingTop()  + (height - 17 * cell) / 2;
         
         final int lifeOffset  = 28 * MyResource.RawTankSize();
-        final int lifeIconRawSize = 16;
+        // 生命图标在精灵图里只有 8x8（敌方图标是 16x16），不能按整格裁
+        final int lifeIconRawSize = MyResource.RawTankSize() / 2;
         final int enemyOffset = 6 * MyResource.RawTankSize();
         final int enemyIconRawSize = MyResource.RawTankSize();
         
@@ -84,7 +85,11 @@ class InfoView extends View {
         // 画己方生命数量
         mSrc.set(lifeOffset, 0,
                  lifeOffset + lifeIconRawSize, lifeIconRawSize);
-        
+
+        // 生命图标只有敌方图标的一半大小，按半格尺寸在格子中间绘制，才能和敌方图标的列对齐
+        final int lifeSize = Math.max(1, cell / 2);
+        final int lifePad  = (cell - lifeSize) / 2;
+
         int  lifeCnt = 0;
         for (int i = 0; i < 3; ++ i) {
             for (int j = 0; j < 2; ++ j) {
@@ -94,9 +99,9 @@ class InfoView extends View {
                 
                 ++ lifeCnt;
 
-                final int top = offsetY + (11 + i) * cell;
-                mDst.set(offsetX + j * cell, top,
-                         offsetX + j * cell + cell, top + cell);
+                final int left = offsetX + j * cell + lifePad;
+                final int top  = offsetY + (11 + i) * cell + lifePad;
+                mDst.set(left, top, left + lifeSize, top + lifeSize);
                 
                 canvas.drawBitmap(MyResource.GetSpirit(), mSrc, mDst, mPaint);
             }
