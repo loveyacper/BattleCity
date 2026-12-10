@@ -6,7 +6,6 @@ import android.content.Context;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.media.AudioManager;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Vibrator;
 import android.util.DisplayMetrics;
@@ -191,21 +190,6 @@ public class GameActivity extends Activity implements OnTouchListener {
         view.setLayoutParams(params);
     }
 
-    /**
-     * 更新按钮的按下态：方向键和开火键都用轻微缩放做反馈，
-     * 不依赖"换一张图"，常态图和按下图是同一张也能感知到按下。
-     */
-    private static void SetButtonPressed(View view, boolean pressed) {
-        view.setPressed(pressed);
-
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.HONEYCOMB)
-            return;
-
-        final float scale = pressed ? 0.88f : 1.0f;
-        view.animate().scaleX(scale).scaleY(scale)
-                .setDuration(pressed ? 60 : 100).start();
-    }
-
     @Override
     public  void onResume() {
         Log.d(TAG, "onResume");
@@ -345,7 +329,7 @@ public class GameActivity extends Activity implements OnTouchListener {
         case MotionEvent.ACTION_UP:
         case MotionEvent.ACTION_CANCEL:
             // 只松开真正抬手的那个键；另一个键（比如一直按着的开火）保持按下状态
-            SetButtonPressed(view, false);
+            view.setPressed(false);
 
             // 只有抬的是方向键才需要停下/滑行，否则松开开火键会把正在移动的坦克停住
             if (R.id.pad == viewId && pMe.mDir != Dir.NONE) {
@@ -387,7 +371,7 @@ public class GameActivity extends Activity implements OnTouchListener {
             break;
             
         case MotionEvent.ACTION_DOWN:
-            SetButtonPressed(view, true);
+            view.setPressed(true);
             
             switch (viewId) {
             case R.id.fire:
@@ -428,7 +412,7 @@ public class GameActivity extends Activity implements OnTouchListener {
             case DOWN:
             case LEFT:
             case RIGHT:
-                SetButtonPressed(findViewById(R.id.pad), true);
+                findViewById(R.id.pad).setPressed(true);
                 
                 UserAction  act = new UserAction(UserActionType.ACTION_MOVE);
                 act.mValue = ButtonType.Convert2Dir(type).ordinal();
@@ -436,7 +420,7 @@ public class GameActivity extends Activity implements OnTouchListener {
                 break;
 
             case FIRE:
-                SetButtonPressed(findViewById(R.id.fire), true);
+                findViewById(R.id.fire).setPressed(true);
                 act = new UserAction(UserActionType.ACTION_FIRE);
                 thread.PushAction(act);
                 break;
@@ -454,13 +438,13 @@ public class GameActivity extends Activity implements OnTouchListener {
             case DOWN:
             case LEFT:
             case RIGHT:
-                SetButtonPressed(findViewById(R.id.pad), false);
+                findViewById(R.id.pad).setPressed(false);
                 UserAction act = new UserAction(UserActionType.ACTION_UP2);
                 thread.PushAction(act);
                 break;
 
             case FIRE:
-                SetButtonPressed(findViewById(R.id.fire), false);
+                findViewById(R.id.fire).setPressed(false);
                 break;
             
             default:

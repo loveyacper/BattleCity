@@ -23,7 +23,7 @@
 	          android:layout_height="0dp">
 	    </ImageView>
 	    
-         <ImageButton android:id="@+id/pad"
+         <bert.young.ScaleImageButton android:id="@+id/pad"
             android:src="@drawable/pad"
             android:background="@null"
             android:scaleType="fitCenter"
@@ -57,7 +57,7 @@
 	          android:layout_height="0dp">
 	    </bert.young.InfoView>
  	   
- 	   <ImageButton android:id="@+id/fire" 
+ 	   <bert.young.ScaleImageButton android:id="@+id/fire" 
            android:src="@drawable/fire"
            android:background="@null"
            android:scaleType="fitCenter"
