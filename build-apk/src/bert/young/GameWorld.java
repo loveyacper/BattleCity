@@ -217,6 +217,8 @@ final class GameWorld {
         SetState(GameState.NONE);
 
         mPaint.setAntiAlias(true);
+        // 精灵是像素画，缩放时用最近邻，插值会让地形斜纹糊成脏线
+        mPaint.setFilterBitmap(false);
         mBorderPaint.setAntiAlias(true);
         mBorderPaint.setAlpha(200);
         mBorderPaint.setStrokeWidth(4);

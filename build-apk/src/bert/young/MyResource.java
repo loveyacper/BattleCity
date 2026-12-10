@@ -19,12 +19,19 @@ final class MyResource {
     static  boolean Init(Resources  resource) {
         if (null == resource)
             return  false;
-        
-        mBulletBmp  = BitmapFactory.decodeResource(resource, R.drawable.bullet);
-        mSpiritBmp  = BitmapFactory.decodeResource(resource, R.drawable.spirit);
-        mOverBmp    = BitmapFactory.decodeResource(resource, R.drawable.gameover);
-        mPartner    = BitmapFactory.decodeResource(resource, R.drawable.partner);
-        mEnd        = BitmapFactory.decodeResource(resource, R.drawable.endstage);
+
+        // 这些是像素画，必须按图片原始分辨率解码：
+        // decodeResource 默认会按屏幕密度做双线性放大（drawable 目录是 mdpi，2x/3x 屏会放大 2/3 倍），
+        // 游戏再从这个"已经被插值过"的图里裁子图、缩放到格子大小，像素格子就对不齐了，
+        // 表现是地形（尤其雪地的斜纹）出现脏边和拼接处的暗线。inScaled = false 可以避免这一步。
+        final BitmapFactory.Options opts = new BitmapFactory.Options();
+        opts.inScaled = false;
+
+        mBulletBmp  = BitmapFactory.decodeResource(resource, R.drawable.bullet, opts);
+        mSpiritBmp  = BitmapFactory.decodeResource(resource, R.drawable.spirit, opts);
+        mOverBmp    = BitmapFactory.decodeResource(resource, R.drawable.gameover, opts);
+        mPartner    = BitmapFactory.decodeResource(resource, R.drawable.partner, opts);
+        mEnd        = BitmapFactory.decodeResource(resource, R.drawable.endstage, opts);
 
         if (null == mBulletBmp ||
             null == mSpiritBmp ||

@@ -557,6 +557,8 @@ manifest 只有 `BLUETOOTH` / `BLUETOOTH_ADMIN`，且 `targetSdk = 30`，所以�
 
 `res/drawable/spirit.png`：624×32，即 **39 列 × 2 行**的 16×16 网格（`RawTankSize() = 高/2 = 16`）。很多图标的实际像素只有 8×8，画在格子左上角，**裁剪时不能按整格切**（例：生命图标 `(28,0)` 的有效区域只有 7×8）。
 
+像素画必须按原始分辨率解码：`MyResource.Init()` 用 `BitmapFactory.Options.inScaled = false`，绘制画布也显式 `setFilterBitmap(false)`（最近邻）。否则 `drawable/`（mdpi）会先被系统按屏幕密度双线性放大 2~3 倍，游戏再从这张"已插值"的图里裁子图缩放到格子大小 → 像素格子对不齐，地形（尤其雪地的斜向条纹）会出现脏边和拼接处的暗线。
+
 第 0 行（`src.top = 0`）：
 
 | 列 | 内容 |
