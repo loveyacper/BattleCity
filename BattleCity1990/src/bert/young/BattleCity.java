@@ -190,6 +190,12 @@ public class BattleCity extends Activity {
             }
             else if (BluetoothAdapter.ACTION_DISCOVERY_FINISHED.equals(intent.getAction())) {
                 Log.d(TAG, "Blue tooth discovery  over");
+
+                // 只有"设备列表正在显示"时才需要处理结束事件；我们自己取消搜索也会收到这个广播，
+                // 那时既不该刷新列表，也不该弹"没有发现蓝牙设备"的提示
+                if (null == mDeviceDlg || !mDeviceDlg.isShowing())
+                    return;
+
                 if (!mDeviceSet.isEmpty()) {
                     ShowDeviceList("蓝牙设备列表");
                 }
@@ -203,25 +209,36 @@ public class BattleCity extends Activity {
         }   
     };
 
+    /** 蓝牙广播接收器是否已注册（onResume 注册、onPause 注销） */
+    private boolean mReceiverRegistered = false;
+
+    private void RegisterBtReceiver() {
+        if (mReceiverRegistered)
+            return;
+
+        // 注册回调：找到一个蓝牙设备 / 开始搜索 / 结束搜索
+        IntentFilter filter = new IntentFilter(BluetoothDevice.ACTION_FOUND);
+        filter.addAction(BluetoothAdapter.ACTION_DISCOVERY_STARTED);
+        filter.addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED);
+
+        this.registerReceiver(m_receiver, filter);
+        mReceiverRegistered = true;
+    }
+
+    private void UnregisterBtReceiver() {
+        if (!mReceiverRegistered)
+            return;
+
+        this.unregisterReceiver(m_receiver);
+        mReceiverRegistered = false;
+    }
+
     /** Called when the activity is first created. */
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.main);
         mBluetooth  = Bluetooth.Instance();
-        
-        // 注册回调：当找到一个蓝牙设备
-        IntentFilter filter = new IntentFilter(BluetoothDevice.ACTION_FOUND);
-        this.registerReceiver(m_receiver, filter);
-
-        // 注册回调：当结束搜索蓝牙设备
-        filter = new IntentFilter(BluetoothAdapter.ACTION_DISCOVERY_FINISHED);
-        this.registerReceiver(m_receiver, filter);
-        
-        // 注册回调：当开始搜索蓝牙设备
-        filter = new IntentFilter(BluetoothAdapter.ACTION_DISCOVERY_STARTED);
-        this.registerReceiver(m_receiver, filter);
-        
     }
     
     /** 仅调用一次 */
@@ -282,6 +299,8 @@ public class BattleCity extends Activity {
     protected void onResume() {
         super.onResume();
         Log.d(TAG, "OnResume");
+        // 只有菜单可见时才需要蓝牙搜索的广播（进游戏后 Activity 会 pause）
+        RegisterBtReceiver();
         StartAnimation();
     }
 
@@ -289,6 +308,10 @@ public class BattleCity extends Activity {
     protected void onPause() {
         super.onPause();
         Log.d(TAG, "Pause battle city");
+
+        // 先注销接收器再取消搜索：cancelDiscovery() 会触发 DISCOVERY_FINISHED 广播，
+        // 否则会在单人游戏过程中弹"没有发现蓝牙设备"
+        UnregisterBtReceiver();
         mBluetooth.Cancel();
     }
 
@@ -298,7 +321,7 @@ public class BattleCity extends Activity {
         Log.d(TAG, "Destroy battle city");
         // 只取消自己发起的操作，不去开关系统的蓝牙开关
         mBluetooth.Cancel();
-        unregisterReceiver(m_receiver);
+        UnregisterBtReceiver();
     }
 
     /** 触摸：游戏模式选择 */
