@@ -18,6 +18,8 @@ class PlayerTank extends Tank {
     private Rect    mDstRect = new Rect();
     private int     mLifeCnt;
     int             mScore;
+    /** 星星等级(0~3)，隐藏模式下受击降级用 */
+    private int     mStarLevel;
     
     final int  GetLife() {
         return  mLifeCnt;
@@ -115,6 +117,7 @@ class PlayerTank extends Tank {
     final  boolean  Init(boolean isClient) {
         Reset(isClient);
         mBulletMgr.Reset();
+        mStarLevel = 0;
         -- mLifeCnt;
         
         return true;
@@ -150,6 +153,13 @@ class PlayerTank extends Tank {
 
     @Override
      void  OnHurt() {
+        // 隐藏模式：吃过星星的坦克被击中时只降低一级星级，不直接死亡
+        if (Misc.IsHiddenMode() && mStarLevel > 0) {
+            ApplyStarLevel(mStarLevel - 1);
+            Misc.PlaySound(AudioID.AUDIO_HIT);
+            Misc.Vibrate(300);
+            return;
+        }
         super.OnHurt();
         Misc.Vibrate(300);
     }
@@ -414,21 +424,41 @@ class PlayerTank extends Tank {
         return ObjectType.PLAYER; 
     }
     
+    /** 按星级(0~3)设置子弹能力 */
+    private void ApplyStarLevel(int level) {
+        mStarLevel = level;
+        switch (level) {
+        case 0:
+            mBulletMgr.SetSpeed(Bullet.BULLET_SPEED);
+            mBulletMgr.SetConcurrent(1);
+            mBulletMgr.SetPower(BulletPower.NORMAL);
+            break;
+
+        case 1:
+            mBulletMgr.SetSpeed(Bullet.FAST_SPEED);
+            mBulletMgr.SetConcurrent(1);
+            mBulletMgr.SetPower(BulletPower.NORMAL);
+            break;
+
+        case 2:
+            mBulletMgr.SetSpeed(Bullet.FAST_SPEED);
+            mBulletMgr.SetConcurrent(2);
+            mBulletMgr.SetPower(BulletPower.NORMAL);
+            break;
+
+        default:
+            mBulletMgr.SetSpeed(Bullet.FAST_SPEED);
+            mBulletMgr.SetConcurrent(2);
+            mBulletMgr.SetPower(BulletPower.BOOST);
+            break;
+        }
+    }
+
     /** 设置子弹速度 */
     final void BoostBullet() {
-        if (mBulletMgr.GetPower() == BulletPower.BOOST) {
+        if (mStarLevel >= 3) {
             return;
         }
-        
-        final int oldSpeed = mBulletMgr.GetSpeed();
-        if (oldSpeed == Bullet.BULLET_SPEED) {
-            mBulletMgr.SetSpeed(Bullet.FAST_SPEED);
-        }
-        else {
-            if (mBulletMgr.GetConcurrent() == 1)
-                mBulletMgr.SetConcurrent(2);
-            else
-                mBulletMgr.SetPower(BulletPower.BOOST);
-        }
+        ApplyStarLevel(mStarLevel + 1);
     }
 };

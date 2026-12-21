@@ -45,6 +45,7 @@ public class BattleCity extends Activity {
     static final String  KEY_VIBRATE = "vibrate";
     static final String  KEY_LIFE    = "life";
     static final String  KEY_STAGE   = "stage";
+    static final String  KEY_HIDDEN  = "hidden";
 
     private static final int   DLG_GAME_MODE_ID = 0x1;
     private static final int   DLG_SERVER_ID    = 0x2;
@@ -475,6 +476,7 @@ public class BattleCity extends Activity {
         intent.putExtra(KEY_VIBRATE, PrefActivity.getVibrate(this));
         intent.putExtra(KEY_LIFE, PrefActivity.getLife(this));
         intent.putExtra(KEY_STAGE, PrefActivity.getStage(this));
+        intent.putExtra(KEY_HIDDEN, PrefActivity.getHiddenMode(this));
         startActivity(intent);
     }
 }

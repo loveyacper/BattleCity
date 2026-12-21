@@ -43,6 +43,7 @@ final class Misc
     private static boolean    mMusic;
     private static int        mDefaultLife;
     private static int        mDefaultStage;
+    private static boolean    mHiddenMode;
 
     private static Vibrator     mVibrator;
     private static AudioManager mAudioMgr;
@@ -66,6 +67,7 @@ final class Misc
         mMusic          = activity.getIntent().getBooleanExtra(BattleCity.KEY_MUSIC, true);
         mVibrate        = activity.getIntent().getBooleanExtra(BattleCity.KEY_VIBRATE, true);
         mDefaultStage   = activity.getIntent().getIntExtra(BattleCity.KEY_STAGE, 1);
+        mHiddenMode     = activity.getIntent().getBooleanExtra(BattleCity.KEY_HIDDEN, false);
         mVibrator       = (Vibrator)activity.getSystemService(Service.VIBRATOR_SERVICE);
 
         return  true;
@@ -86,6 +88,10 @@ final class Misc
     
     static int GetDefaultLife() {
         return mDefaultLife;
+    }
+
+    static boolean IsHiddenMode() {
+        return mHiddenMode;
     }
 
     static void Vibrate(long  ms) {

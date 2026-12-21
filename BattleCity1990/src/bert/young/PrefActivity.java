@@ -37,10 +37,19 @@ public class PrefActivity extends PreferenceActivity{
     /** 偏好设置里"随机关卡"的 key */
     static final String KEY_RANDOM_STAGE = "randomstage";
 
+    /** 偏好设置里"隐藏模式"的 key */
+    static final String KEY_HIDDEN_MODE = "hiddenmode";
+
+    /** 隐藏模式，默认关闭 */
+    public static boolean getHiddenMode(Context context) {
+        return PreferenceManager.getDefaultSharedPreferences(context)
+        .getBoolean(KEY_HIDDEN_MODE, false);
+    }
+
     private static final Random smRand = new Random();
 
     /**
-     * 起始关卡：勾选了"随机关卡"就在 1 ~ MAX_STAGE 之间随机，
+     * 起始关卡：勾选了"随机关卡"就在 1 ~ 可进入的最大关卡之间随机，
      * 否则固定从第 1 关开始。
      */
     public static int getStage(Context context) {
@@ -48,7 +57,9 @@ public class PrefActivity extends PreferenceActivity{
         .getBoolean(KEY_RANDOM_STAGE, false);
 
         if (random) {
-            return  1 + smRand.nextInt(GameWorld.MAX_STAGE);
+            final int maxStage = getHiddenMode(context)
+                    ? GameWorld.HIDDEN_MAX_STAGE : GameWorld.NORMAL_MAX_STAGE;
+            return  1 + smRand.nextInt(maxStage);
         }
 
         return 1;

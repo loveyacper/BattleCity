@@ -1,6 +1,7 @@
 package bert.young;
 
 import java.io.InputStream;
+import java.util.ArrayList;
 import bert.young.Bluetooth.EnemyBornMsg;
 import bert.young.Bluetooth.PlayerBornMsg;
 import bert.young.Movable.Dir;
@@ -147,9 +148,18 @@ final class GameWorld {
         return ObjectState.NORMAL == mHead.GetState();
     }
     
-    private  Bonus mBonus = null;
+    private  final ArrayList<Bonus> mBonuses = new ArrayList<Bonus>();
     public   void  SetBonus(Bonus  bonus) {
-        mBonus = bonus;
+        mBonuses.clear();
+        if (null != bonus)
+            mBonuses.add(bonus);
+    }
+    public   void  AddBonus(Bonus  bonus) {
+        if (null != bonus)
+            mBonuses.add(bonus);
+    }
+    public   void  ClearBonuses() {
+        mBonuses.clear();
     }
     
     /** 游戏当前循环次数 */
@@ -169,7 +179,13 @@ final class GameWorld {
     
     /** 当前关卡数 */
     private int mStage      = 1;
-    static final int MAX_STAGE = 35;
+    /** 普通模式 35 关，隐藏模式 80 关 */
+    static final int NORMAL_MAX_STAGE = 35;
+    static final int HIDDEN_MAX_STAGE = 80;
+
+    static int GetMaxStage() {
+        return Misc.IsHiddenMode() ? HIDDEN_MAX_STAGE : NORMAL_MAX_STAGE;
+    }
 
     /** 画笔 */
     private Paint mPaint = new Paint();
@@ -202,7 +218,7 @@ final class GameWorld {
 
         mStage = Misc.GetDefaultStage();
         if (mStage < 1)    mStage = 1;
-        else if (mStage > MAX_STAGE)    mStage = MAX_STAGE;
+        else if (mStage > GetMaxStage())    mStage = GetMaxStage();
         
         if (BattleCity.smGameMode != GameMode.SINGLE)
             mStage = 1;
@@ -253,7 +269,7 @@ final class GameWorld {
     public  void  StartPlay() {
         mLoopCnt   = 0;
         mStartTime = System.currentTimeMillis();
-        mBonus = null;
+        mBonuses.clear();
         GameView.Instance().GetThread().ClearCmd();
         Misc.PlaySound(AudioID.AUDIO_OPENING);
         InputStream inFile = GameView.Instance().getResources().openRawResource(R.raw.stage01 + mStage - 1); 
@@ -335,7 +351,7 @@ final class GameWorld {
             TimerManager.Instance().AddTimer(new TimerManager.Timer(1500, 1) {
                 @Override
                 protected boolean _OnTimer() {
-                    if (++ mStage > MAX_STAGE)
+                    if (++ mStage > GetMaxStage())
                         mStage = 1;
 
                     GameWorld.this.SetState(GameState.NONE);
@@ -443,8 +459,11 @@ final class GameWorld {
             mEnemyMgr.Update();
             
             // BONUS更新
-            if (mBonus != null) {
-                mBonus.Update();
+            for (int i = mBonuses.size() - 1; i >= 0; -- i) {
+                Bonus bonus = mBonuses.get(i);
+                bonus.Update();
+                if (!bonus.IsActive())
+                    mBonuses.remove(i);
             }
             
             // 总部更新
@@ -616,8 +635,8 @@ final class GameWorld {
             }
             
             // 画BONUS
-            if (mBonus != null) {
-                mBonus.Paint(canvas);
+            for (Bonus bonus : mBonuses) {
+                bonus.Paint(canvas);
             }
 
             // 画边界

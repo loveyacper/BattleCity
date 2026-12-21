@@ -12,7 +12,10 @@
     <string name="music_title">开启音效</string>
     
     <string name="random_stage_title">随机关卡</string>
-    <string name="random_stage_summary">勾选后每次开局在 1-35 关之间随机，否则从第 1 关开始</string>
+    <string name="random_stage_summary">勾选后每次开局随机选关，普通模式为 1-35 关，隐藏模式为 1-80 关</string>
+
+    <string name="hidden_mode_title">隐藏模式</string>
+    <string name="hidden_mode_summary">开启后：吃星后受击只降一级；红色坦克爆炸掉落 3 个道具；追加第 36-80 关</string>
     
     <string name="hello">Hello World, BattleCity!</string>
     <string name="app_name">Battle City</string>

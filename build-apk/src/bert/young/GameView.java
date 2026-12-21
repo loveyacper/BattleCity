@@ -146,7 +146,10 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback {
                     int y = bonusMsg.m_y * GameWorld.StandardUnit();
                     Bonus bonus = Bonus.CreateBonus(BonusType.values()[bonusMsg.m_type]);
                     bonus.SetPos(x, y);
-                    rWorld.SetBonus(bonus);   
+                    if (bonusMsg.m_replace != 0)
+                        rWorld.SetBonus(bonus);
+                    else
+                        rWorld.AddBonus(bonus);   
                     Log.d(TAG, "Bonus born, type " + bonusMsg.m_type);      
                     break;
                     

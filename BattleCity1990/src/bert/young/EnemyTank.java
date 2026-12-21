@@ -374,26 +374,7 @@ final class EnemyTank extends Tank {
                                 
                                 if (EnemyTank.this.IsRed() &&
                                     BattleCity.smGameMode != GameMode.CLIENT) {
-                                    final int type = rWorld.GetLoopCnt() % 6;
-                                    Bonus bonus = Bonus.CreateBonus(BonusType.values()[type]);
-
-                                    int  nTry = 0;
-                                    int  x = 1, y = 1;
-                                    do {
-                                        mRand = new Random(System.currentTimeMillis() * (13*x + 11*y) / 7);
-                                        x = mRand.nextInt(Map.GRID_CNT - 1) * rWorld.GetGridWidth();
-                                        y = mRand.nextInt(Map.GRID_CNT - 1) * rWorld.GetGridWidth();
-                                        bonus.SetPos(x, y);
-                                    } while(!bonus.ValidPos() && nTry ++ < 4);
-
-                                    rWorld.SetBonus(bonus);
-                                    if (ShouldSync()) {
-                                        BonusMsg msg = Bluetooth.Instance().new BonusMsg();
-                                        msg.m_type = (byte)type;
-                                        msg.m_x = x / GameWorld.StandardUnit();
-                                        msg.m_y = y / GameWorld.StandardUnit();
-                                        Bluetooth.Instance().SendMessage(msg);
-                                    }
+                                    EnemyTank.this.SpawnBonus(Misc.IsHiddenMode());
                                 }
                                 return false;
                             }
@@ -420,6 +401,82 @@ final class EnemyTank extends Tank {
         }
     }
     
+    /** 红色坦克爆炸后掉落道具，隐藏模式下一次掉落 3 个不同类型的道具 */
+    private void SpawnBonus(boolean hidden) {
+        final GameWorld rWorld = GameWorld.Instance();
+        final int gridWidth = rWorld.GetGridWidth();
+        final int baseType = rWorld.GetLoopCnt() % 6;
+        final int count = hidden ? 3 : 1;
+        final int[] posX = new int[count];
+        final int[] posY = new int[count];
+        if (hidden) {
+            rWorld.ClearBonuses();
+        }
+
+        for (int i = 0; i < count; ++ i) {
+            final int type = (baseType + i) % 6;
+            Bonus bonus = Bonus.CreateBonus(BonusType.values()[type]);
+
+            int nTry = 0;
+            int x = 1, y = 1;
+            boolean overlap = false;
+            do {
+                mRand = new Random(System.currentTimeMillis() * (13 * x + 11 * y) / 7
+                                    + i * 131 + nTry * 17);
+                x = mRand.nextInt(Map.GRID_CNT - 1) * gridWidth;
+                y = mRand.nextInt(Map.GRID_CNT - 1) * gridWidth;
+                bonus.SetPos(x, y);
+                overlap = false;
+                for (int j = 0; j < i; ++ j) {
+                    if (Math.abs(posX[j] - x) < bonus.GetBodySize() &&
+                        Math.abs(posY[j] - y) < bonus.GetBodySize()) {
+                        overlap = true;
+                        break;
+                    }
+                }
+            } while ((!bonus.ValidPos() || overlap) && nTry ++ < 19);
+
+            if (!bonus.ValidPos() || overlap) {
+                for (int gy = 1; gy < Map.GRID_CNT - 1 && (!bonus.ValidPos() || overlap); ++ gy) {
+                    for (int gx = 1; gx < Map.GRID_CNT - 1; ++ gx) {
+                        x = gx * gridWidth;
+                        y = gy * gridWidth;
+                        bonus.SetPos(x, y);
+                        if (!bonus.ValidPos())
+                            continue;
+                        overlap = false;
+                        for (int j = 0; j < i; ++ j) {
+                            if (Math.abs(posX[j] - x) < bonus.GetBodySize() &&
+                                Math.abs(posY[j] - y) < bonus.GetBodySize()) {
+                                overlap = true;
+                                break;
+                            }
+                        }
+                        if (!overlap)
+                            break;
+                    }
+                }
+            }
+
+            posX[i] = x;
+            posY[i] = y;
+            if (hidden) {
+                rWorld.AddBonus(bonus);
+            } else {
+                rWorld.SetBonus(bonus);
+            }
+
+            if (ShouldSync()) {
+                BonusMsg msg = Bluetooth.Instance().new BonusMsg();
+                msg.m_type = (byte)type;
+                msg.m_x = x / GameWorld.StandardUnit();
+                msg.m_y = y / GameWorld.StandardUnit();
+                msg.m_replace = (byte)(i == 0 ? 1 : 0);
+                Bluetooth.Instance().SendMessage(msg);
+            }
+        }
+    }
+
     @Override
     ObjectType GetType() {
         return ObjectType.ENEMY; 

@@ -20,6 +20,12 @@
 		android:summary="@string/random_stage_summary"
 		android:defaultValue="false" />
 
+	<CheckBoxPreference
+		android:key="hiddenmode"
+		android:title="@string/hidden_mode_title"
+		android:summary="@string/hidden_mode_summary"
+		android:defaultValue="false" />
+
   <ListPreference
         android:entries="@array/lifenum_entries" android:negativeButtonText="@string/cancel" android:dialogTitle="@string/life_title" android:entryValues="@array/lifenum_values" android:title="@string/life_title" android:key="life">
   </ListPreference>

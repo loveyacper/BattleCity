@@ -657,30 +657,33 @@ final class Bluetooth {
     /** BONUS_BORN : Bonus  */
     class BonusMsg extends MsgBase {
         int   m_x;
-        int   m_y; 
+        int   m_y;
         byte  m_type;
-        
+        byte  m_replace; // 1 表示替换已有道具，0 表示追加
+
         public boolean Serialize(OutputStream output) {
             try {
-                ByteBuffer  buf = ByteBuffer.allocate(17);
-                buf.putInt(13);
+                ByteBuffer  buf = ByteBuffer.allocate(18);
+                buf.putInt(14);
                 buf.putInt(BONUS_BORN);
                 buf.putInt(m_x);
                 buf.putInt(m_y);
                 buf.put(m_type);
+                buf.put(m_replace);
                 output.write(buf.array());
             } catch (IOException e) {
                 return false;
             }
-            
+
             return  true;
         }
-        
+
         public boolean Unserialize(ByteBuffer msg) {
             m_x = msg.getInt();
             m_y = msg.getInt();
             m_type  = msg.get();
-            
+            m_replace = msg.get();
+
             return true;
         }
     }

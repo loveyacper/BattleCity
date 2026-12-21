@@ -19,6 +19,10 @@ final class Bonus extends GameObject {
         mType  = type;
     }
     
+    boolean IsActive() {
+        return mState != BonusState.INVALID;
+    }
+
     boolean ValidPos() {
         final GameWorld rWorld = GameWorld.Instance();
         int gridx = (int) (mPos.y / rWorld.GetGridWidth());
@@ -153,7 +157,6 @@ final class Bonus extends GameObject {
     
     private void _OnEat(PlayerTank    player) {
         Misc.PlaySound(AudioID.AUDIO_LIFE);
-        GameWorld.Instance().SetBonus(null);
         SetState(BonusState.INVALID);
 
         switch (mType) {
