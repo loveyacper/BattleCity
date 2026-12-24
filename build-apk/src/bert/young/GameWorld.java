@@ -25,6 +25,9 @@ final class GameWorld {
         if (id == PlayerTank.PLAYER2 && BattleCity.smGameMode == GameMode.SERVER)
             return mPartner;
 
+        if (null == mEnemyMgr)
+            return null;
+
         return mEnemyMgr.FindEnemy(id);
     }
     
@@ -66,6 +69,7 @@ final class GameWorld {
                          msg.mY * GameWorld.StandardUnit());
         mPartner.SetFaceDir(Dir.Convert2Dir(msg.mFace));
         mPartner.mID = msg.mID;
+        mPartner.SyncStarLevel(msg.mStar & 0xFF);
         
         Log.d(TAG, "Create partner " + mPartner.GetPos().x + ", " + mPartner.GetPos().y);
     }
@@ -160,6 +164,25 @@ final class GameWorld {
     }
     public   void  ClearBonuses() {
         mBonuses.clear();
+    }
+
+    /** 对端玩家吃掉道具后，移除本端对应道具并应用相同效果 */
+    void EatBonusByPos(int x, int y, int typeOrdinal) {
+        final PlayerTank partner = GetPartner();
+        if (null == partner)
+            return;
+
+        for (int i = 0; i < mBonuses.size(); ++ i) {
+            final Bonus bonus = mBonuses.get(i);
+            if (!bonus.IsActive())
+                continue;
+            if (bonus.GetPos().x != x || bonus.GetPos().y != y)
+                continue;
+            if (bonus.GetTypeOrdinal() != typeOrdinal)
+                continue;
+            bonus.OnRemoteEat(partner);
+            return;
+        }
     }
     
     /** 游戏当前循环次数 */

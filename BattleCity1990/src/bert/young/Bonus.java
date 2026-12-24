@@ -1,5 +1,6 @@
 package bert.young;
 
+import bert.young.Bluetooth.BonusEatMsg;
 import android.graphics.Canvas;
 import android.graphics.Rect;
 
@@ -21,6 +22,10 @@ final class Bonus extends GameObject {
     
     boolean IsActive() {
         return mState != BonusState.INVALID;
+    }
+
+    int GetTypeOrdinal() {
+        return mType.ordinal();
     }
 
     boolean ValidPos() {
@@ -127,35 +132,43 @@ final class Bonus extends GameObject {
             break;
         }
         
+        // 只检测本机玩家；对端玩家吃道具由 BONUS_EAT 消息同步，避免两端重复触发
         PlayerTank  player  = GameWorld.Instance().GetMe();
-        PlayerTank  partner = GameWorld.Instance().GetPartner();
-        if (null == player && null == partner)
+        if (null == player || !player.IsAlive())
             return;
 
-        if (player != null && player.IsAlive()) {
-            if (Rect.intersects(GetBodyRect(), player.GetBodyRect())) {
-                _OnEat(player);
-                player.mScore += 500;
-                if (player.mScore >= Bonus.SCORE_PER_LIFE) {
-                    player.mScore -= Bonus.SCORE_PER_LIFE;
-                    player.SetLife(player.GetLife() + 1);
-                    Misc.PlaySound(AudioID.AUDIO_LIFE);
-                }
-                
-                InfoView.Instance().postInvalidate();
-                return;
+        if (Rect.intersects(GetBodyRect(), player.GetBodyRect())) {
+            SendEatMsg();
+            _OnEat(player, false);
+            player.mScore += 500;
+            if (player.mScore >= Bonus.SCORE_PER_LIFE) {
+                player.mScore -= Bonus.SCORE_PER_LIFE;
+                player.SetLife(player.GetLife() + 1);
+                Misc.PlaySound(AudioID.AUDIO_LIFE);
             }
-        }
-        
-        if (partner != null && partner.IsAlive()) {
-            if (Rect.intersects(GetBodyRect(), partner.GetBodyRect())) {
-                _OnEat(partner);
-            }
+            
+            InfoView.Instance().postInvalidate();
         }
     }
+
+    /** 通知对端本机玩家吃掉了这个道具 */
+    private void SendEatMsg() {
+        if (BattleCity.smGameMode == GameMode.SINGLE)
+            return;
+
+        BonusEatMsg msg = Bluetooth.Instance().new BonusEatMsg();
+        msg.m_x = mPos.x / GameWorld.StandardUnit();
+        msg.m_y = mPos.y / GameWorld.StandardUnit();
+        msg.m_type = (byte)mType.ordinal();
+        Bluetooth.Instance().SendMessage(msg);
+    }
+
+    /** 对端玩家吃掉本道具时，本端只同步移除和效果 */
+    void OnRemoteEat(PlayerTank player) {
+        _OnEat(player, true);
+    }
     
-    
-    private void _OnEat(PlayerTank    player) {
+    private void _OnEat(PlayerTank player, boolean remote) {
         Misc.PlaySound(AudioID.AUDIO_LIFE);
         SetState(BonusState.INVALID);
 
@@ -166,8 +179,10 @@ final class Bonus extends GameObject {
             break;
             
         case STAR:
-            // 加强 player的子弹速度
-            player.BoostBullet();
+            // 本机吃星时升级并由 PLAYER_STAR 消息同步星级；
+            // 对端吃星时等待 PLAYER_STAR 同步绝对星级，避免重复升级
+            if (!remote)
+                player.BoostBullet();
             break;
             
         case LIFE:

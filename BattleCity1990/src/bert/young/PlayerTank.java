@@ -1,6 +1,7 @@
 package bert.young;
 
 import bert.young.Bluetooth.PlayerBornMsg;
+import bert.young.Bluetooth.PlayerStarMsg;
 import bert.young.BulletManager.BulletPower;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -89,14 +90,38 @@ class PlayerTank extends Tank {
 
         msg.mX = mPos.x / GameWorld.StandardUnit();
         msg.mY = mPos.y / GameWorld.StandardUnit();
+        msg.mID = mID;
         msg.mFace = (byte)Dir.UP.ordinal();
+        msg.mStar = (byte)mStarLevel;
         Bluetooth.Instance().SendMessage(msg);
+    }
+
+    /** 通知对端本机玩家的星级变化 */
+    void SendStarMsg() {
+        if (!ShouldSync())
+            return;
+
+        PlayerStarMsg   msg = Bluetooth.Instance().new PlayerStarMsg();
+        msg.mID = mID;
+        msg.mStar = (byte)mStarLevel;
+        Bluetooth.Instance().SendMessage(msg);
+    }
+
+    /** 接收对端同步过来的星级 */
+    void SyncStarLevel(int level) {
+        if (level < 0)
+            level = 0;
+        else if (level > 3)
+            level = 3;
+        ApplyStarLevel(level);
     }
     
     private  TimerManager.Timer  mSlideTimer = new TimerManager.Timer(450, 1) {
         @Override
          boolean _OnTimer() {
             PlayerTank.this.SetDir(Dir.NONE);
+            if (PlayerTank.this.ShouldSync())
+                PlayerTank.this.SendMoveMsg(Dir.NONE);
             return  false;
         }
     };
@@ -156,6 +181,7 @@ class PlayerTank extends Tank {
         // 隐藏模式：吃过星星的坦克被击中时只降低一级星级，不直接死亡
         if (Misc.IsHiddenMode() && mStarLevel > 0) {
             ApplyStarLevel(mStarLevel - 1);
+            SendStarMsg();
             Misc.PlaySound(AudioID.AUDIO_HIT);
             Misc.Vibrate(300);
             return;
@@ -460,5 +486,6 @@ class PlayerTank extends Tank {
             return;
         }
         ApplyStarLevel(mStarLevel + 1);
+        SendStarMsg();
     }
 };

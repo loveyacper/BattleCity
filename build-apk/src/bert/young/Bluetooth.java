@@ -372,6 +372,24 @@ final class Bluetooth {
                     return false;    
                 }
                 break;
+
+            case BONUS_EAT:
+                msg = new BonusEatMsg();
+                msg.mMsgType = BONUS_EAT;
+                if (!msg.Unserialize(pkg)) {
+                    Log.e(TAG, "Wrong bonus eat msg!");
+                    return false;
+                }
+                break;
+
+            case PLAYER_STAR:
+                msg = new PlayerStarMsg();
+                msg.mMsgType = PLAYER_STAR;
+                if (!msg.Unserialize(pkg)) {
+                    Log.e(TAG, "Wrong player star msg!");
+                    return false;
+                }
+                break;
                 
             default:
                 Log.e(TAG, "Unknown msg type " + msgType);
@@ -395,11 +413,10 @@ final class Bluetooth {
                 return;
             }
 
-            ByteBuffer  recvBuf = ByteBuffer.allocate(1024);
+            ByteBuffer  recvBuf = ByteBuffer.allocate(4096);
             byte[]      tmpBuf  = new byte[1024];
-            recvBuf.position(0);
-            recvBuf.limit(0);
-            
+            recvBuf.clear();
+
             while (true) {
                 int nRead = 0;
                 try { 
@@ -414,30 +431,37 @@ final class Bluetooth {
                     break;
                 }
 
-                int nRecved = recvBuf.remaining();
-                recvBuf.limit(recvBuf.remaining() + nRead);
-                recvBuf.position(nRecved);
                 recvBuf.put(tmpBuf, 0, nRead);
                 recvBuf.flip();
+                boolean netError = false;
                 while (recvBuf.remaining() >= 4) {
                     recvBuf.mark();
                     int pkgLen = recvBuf.getInt();
-                    if (recvBuf.remaining() >= pkgLen) {
-                        if (!PostPackage(recvBuf)) {
-                            StopNet();
-                            break;
-                        }
+                    if (pkgLen < 4 || pkgLen > recvBuf.capacity()) {
+                        Log.e(TAG, "Wrong package length " + pkgLen);
+                        netError = true;
+                        break;
                     }
-                    else {
+                    if (recvBuf.remaining() < pkgLen) {
                         recvBuf.reset();
                         break;
                     }
+                    try {
+                        if (!PostPackage(recvBuf)) {
+                            netError = true;
+                            break;
+                        }
+                    } catch (RuntimeException e) {
+                        Log.e(TAG, "Parse package error", e);
+                        netError = true;
+                        break;
+                    }
                 }
-                
-                nRecved = recvBuf.remaining();
-                if (nRecved > 0) {
-                    recvBuf.compact();
+                if (netError) {
+                    StopNet();
+                    break;
                 }
+                recvBuf.compact();
             }
 
             StopNet();
@@ -478,6 +502,8 @@ final class Bluetooth {
     static final int BONUS_BORN   = 7;
     static final int ENEMY_HURT   = 8;
     static final int HEARBEAT     = 9;
+    static final int BONUS_EAT    = 10;
+    static final int PLAYER_STAR  = 11;
 
     /** SERVER_READY: srv tell client I am ready  */
     class ServerReadyMsg extends MsgBase {
@@ -558,16 +584,18 @@ final class Bluetooth {
         int   mX, mY;
         int   mID;
         byte  mFace;
+        byte  mStar;
         
         public boolean Serialize(OutputStream output) {
             try {
-                ByteBuffer  buf = ByteBuffer.allocate(21);
-                buf.putInt(17);
+                ByteBuffer  buf = ByteBuffer.allocate(22);
+                buf.putInt(18);
                 buf.putInt(PLAYER_BORN);
                 buf.putInt(mX);
                 buf.putInt(mY);
                 buf.putInt(mID);
                 buf.put(mFace);
+                buf.put(mStar);
                 output.write(buf.array());
             } catch (IOException e) {
                 return false;
@@ -581,6 +609,7 @@ final class Bluetooth {
             mY = msg.getInt();
             mID= msg.getInt();
             mFace  = msg.get();
+            mStar = msg.get();
             Log.d(TAG, "Born player msg, " + " , pos x =  " + mX + " pos y = " + mY);
             return true;
         }
@@ -688,6 +717,63 @@ final class Bluetooth {
         }
     }
     
+    /** BONUS_EAT : 道具被吃掉 */
+    class BonusEatMsg extends MsgBase {
+        int   m_x;
+        int   m_y;
+        byte  m_type;
+
+        public boolean Serialize(OutputStream output) {
+            try {
+                ByteBuffer  buf = ByteBuffer.allocate(17);
+                buf.putInt(13);
+                buf.putInt(BONUS_EAT);
+                buf.putInt(m_x);
+                buf.putInt(m_y);
+                buf.put(m_type);
+                output.write(buf.array());
+            } catch (IOException e) {
+                return false;
+            }
+
+            return  true;
+        }
+
+        public boolean Unserialize(ByteBuffer msg) {
+            m_x = msg.getInt();
+            m_y = msg.getInt();
+            m_type = msg.get();
+            return true;
+        }
+    }
+
+    /** PLAYER_STAR : 本机玩家星级变化 */
+    class PlayerStarMsg extends MsgBase {
+        int   mID;
+        byte  mStar;
+
+        public boolean Serialize(OutputStream output) {
+            try {
+                ByteBuffer  buf = ByteBuffer.allocate(13);
+                buf.putInt(9);
+                buf.putInt(PLAYER_STAR);
+                buf.putInt(mID);
+                buf.put(mStar);
+                output.write(buf.array());
+            } catch (IOException e) {
+                return false;
+            }
+
+            return  true;
+        }
+
+        public boolean Unserialize(ByteBuffer msg) {
+            mID = msg.getInt();
+            mStar = msg.get();
+            return true;
+        }
+    }
+
     /** Enemy_DIE */
     class EnemyHurtMsg extends MsgBase {
         int   mID;
