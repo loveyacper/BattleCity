@@ -365,11 +365,9 @@ public class GameActivity extends Activity implements OnTouchListener {
             default:    
                 // 只有方向键的手指滑出按钮才表示"停下"；
                 // 开火键的手指滑出开火区域不能把正在移动的坦克停住
+                // 交给游戏线程处理停车和发消息，不在 UI 线程直接写蓝牙
                 if (R.id.pad == viewId) {
-                    pMe.SetDir(Dir.NONE);
-                    if (BattleCity.smGameMode != GameMode.SINGLE) {
-                        pMe.SendMoveMsg(Dir.NONE);    
-                    }
+                    thread.PushAction(new UserAction(UserActionType.ACTION_UP2));
                 }
                 break;
             }
@@ -398,10 +396,7 @@ public class GameActivity extends Activity implements OnTouchListener {
                     break;
 
                 default:    
-                    pMe.SetDir(Dir.NONE);
-                    if (BattleCity.smGameMode != GameMode.SINGLE) {
-                        pMe.SendMoveMsg(Dir.NONE);    
-                    }
+                    thread.PushAction(new UserAction(UserActionType.ACTION_UP2));
                     break;
                 }
                 

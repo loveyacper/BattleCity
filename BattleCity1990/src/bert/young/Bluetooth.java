@@ -282,7 +282,8 @@ final class Bluetooth {
             mOutput = output;
         }
 
-        boolean  SendMessage(MsgBase msg)  {
+        /** 可能从多个线程调用，加锁保证一个包的字节连续写出 */
+        synchronized boolean  SendMessage(MsgBase msg)  {
             if (null == mOutput)
                 return  false;
 
