@@ -39,11 +39,13 @@ final class EnemyTank extends Tank {
     
     /** 发送死亡消息 */
     void SendHurtMsg() {
+        // 记下受伤这一刻的血量；延迟读取的话，连续中弹会发出两条一样的血量
+        final int hp = mHP;
         TimerManager.Instance().AddTimer(new TimerManager.Timer(150, 1) {
             boolean _OnTimer() {
                 EnemyHurtMsg   msg = Bluetooth.Instance().new EnemyHurtMsg();
                 msg.mID = mID;
-                msg.mHP = (byte)mHP;
+                msg.mHP = (byte)hp;
                 Bluetooth.Instance().SendMessage(msg);
                 return false;
             }
@@ -67,6 +69,52 @@ final class EnemyTank extends Tank {
     private final Rect  mDstRect = new Rect();
     private int   mScore;
     private int   mChangeDirInterval;
+
+    /** 客户端记录的主机血量（由 ENEMY_HURT 更新），以及主机是否已判定死亡 */
+    private int     mServerHP;
+    private boolean mServerDead;
+
+    /** 本地已死亡或正在爆炸 */
+    private boolean IsDeadOrDying() {
+        return mState.ordinal() <= ObjectState.EXPLODE5.ordinal();
+    }
+
+    /** 客户端收到主机血量：以主机为准 */
+    void OnServerHP(int hp) {
+        mServerHP = hp;
+        if (hp <= 0) {
+            mServerDead = true;
+            if (IsDeadOrDying())
+                return;
+            mHP = 0;
+            Misc.PlaySound(AudioID.AUDIO_BLAST);
+            SetState(ObjectState.EXPLODE1);
+            return;
+        }
+
+        if (IsDeadOrDying()) {
+            // 本地误判打死了，主机上还活着：按主机血量恢复
+            mHP = hp;
+            SetState(ObjectState.NORMAL);
+            return;
+        }
+
+        if (hp < mHP)
+            Misc.PlaySound(AudioID.AUDIO_HIT);
+        mHP = hp;
+    }
+
+    /**
+     * 收到主机的 MOVE/FIRE 但本地不是存活状态（还在出生动画，或被本地误判打死）时调用。
+     * 主机已判定死亡则返回 false，不复活；否则按主机血量进入正常状态。
+     */
+    boolean ReviveByServer() {
+        if (mServerDead)
+            return false;
+        mHP = mServerHP;
+        SetState(ObjectState.NORMAL);
+        return true;
+    }
     
     private static Random  mRand = new Random(System.currentTimeMillis());
     private static int     smID  = PlayerTank.PLAYER2 + 1;
@@ -116,6 +164,9 @@ final class EnemyTank extends Tank {
             mScore = 400;
             break;
         }
+
+        mServerHP   = mHP;
+        mServerDead = false;
 
         SetState(ObjectState.BORN1);
 

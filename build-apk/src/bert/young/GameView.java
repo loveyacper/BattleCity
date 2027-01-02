@@ -99,8 +99,14 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback {
                     else {
                         if (!tank.IsAlive()) {
                             Log.e(TAG, "Tank is die, but svr say it's moving " + moveMsg.mID);
-                            tank.mHP = 1;
-                            tank.SetState(ObjectState.NORMAL);
+                            if (tank instanceof EnemyTank) {
+                                // 用主机血量恢复；主机已打死的不复活，忽略这条消息
+                                if (!((EnemyTank)tank).ReviveByServer())
+                                    break;
+                            } else {
+                                tank.mHP = 1;
+                                tank.SetState(ObjectState.NORMAL);
+                            }
                         }
                         tank.SetPos(moveMsg.mX * GameWorld.StandardUnit(),
                                 moveMsg.mY * GameWorld.StandardUnit());
@@ -122,8 +128,14 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback {
                         }
                         if (!tank.IsAlive()) {
                             Log.e(TAG, "Tank is die, but svr say it's alive " + fireMsg.mID);
-                            tank.mHP = 1;
-                            tank.SetState(ObjectState.NORMAL);
+                            if (tank instanceof EnemyTank) {
+                                // 用主机血量恢复；主机已打死的不复活，丢弃这次开火
+                                if (!((EnemyTank)tank).ReviveByServer())
+                                    break;
+                            } else {
+                                tank.mHP = 1;
+                                tank.SetState(ObjectState.NORMAL);
+                            }
                         }
                         
                         if (!tank.Fire(fireMsg.mX * GameWorld.StandardUnit(),
@@ -165,19 +177,11 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback {
                             Log.e(TAG, "Can not find enemy tank " + dieMsg.mID);
                         }
                     }
-                    else {
-                        if (tank.mHP != dieMsg.mHP) {
+                    else if (tank instanceof EnemyTank) {
+                        if (tank.mHP != dieMsg.mHP)
                             Log.e(TAG, "Local hp " + tank.mHP + ", remote hp " + dieMsg.mHP);
-                            if (tank.mHP > dieMsg.mHP) {
-                                tank.OnHurt();
-                                if (tank.mHP > 0 && dieMsg.mHP == 0)
-                                    tank.SetState(ObjectState.EXPLODE1);
-                            }
-                            else {
-                                tank.mHP = dieMsg.mHP;
-                                tank.SetState(ObjectState.NORMAL);
-                            }
-                        }                            
+                        // 直接以主机血量为准：0 就死，>0 就设成该血量
+                        ((EnemyTank)tank).OnServerHP(dieMsg.mHP);
                     }
                     break;
 
