@@ -372,6 +372,15 @@ final class Bluetooth {
                     return false;    
                 }
                 break;
+
+            case PLAYER_STAR:
+                msg = new PlayerStarMsg();
+                msg.mMsgType = PLAYER_STAR;
+                if (!msg.Unserialize(pkg)) {
+                    Log.e(TAG, "Wrong player star msg");
+                    return false;
+                }
+                break;
                 
             default:
                 Log.e(TAG, "Unknown msg type " + msgType);
@@ -478,6 +487,7 @@ final class Bluetooth {
     static final int BONUS_BORN   = 7;
     static final int ENEMY_HURT   = 8;
     static final int HEARBEAT     = 9;
+    static final int PLAYER_STAR  = 10;
 
     /** SERVER_READY: srv tell client I am ready  */
     class ServerReadyMsg extends MsgBase {
@@ -558,16 +568,18 @@ final class Bluetooth {
         int   mX, mY;
         int   mID;
         byte  mFace;
+        byte  mStar;    // 出生/换关时的星级(0~3)
         
         public boolean Serialize(OutputStream output) {
             try {
-                ByteBuffer  buf = ByteBuffer.allocate(21);
-                buf.putInt(17);
+                ByteBuffer  buf = ByteBuffer.allocate(22);
+                buf.putInt(18);
                 buf.putInt(PLAYER_BORN);
                 buf.putInt(mX);
                 buf.putInt(mY);
                 buf.putInt(mID);
                 buf.put(mFace);
+                buf.put(mStar);
                 output.write(buf.array());
             } catch (IOException e) {
                 return false;
@@ -581,6 +593,7 @@ final class Bluetooth {
             mY = msg.getInt();
             mID= msg.getInt();
             mFace  = msg.get();
+            mStar  = msg.get();
             Log.d(TAG, "Born player msg, " + " , pos x =  " + mX + " pos y = " + mY);
             return true;
         }
@@ -688,6 +701,33 @@ final class Bluetooth {
         }
     }
     
+    /** PLAYER_STAR : 玩家星级(子弹能力)变化 */
+    class PlayerStarMsg extends MsgBase {
+        int   mID;
+        byte  mStar;
+
+        public boolean Serialize(OutputStream output) {
+            try {
+                ByteBuffer  buf = ByteBuffer.allocate(13);
+                buf.putInt(9);
+                buf.putInt(PLAYER_STAR);
+                buf.putInt(mID);
+                buf.put(mStar);
+                output.write(buf.array());
+            } catch (IOException e) {
+                return false;
+            }
+
+            return  true;
+        }
+
+        public boolean Unserialize(ByteBuffer msg) {
+            mID   = msg.getInt();
+            mStar = msg.get();
+            return true;
+        }
+    }
+
     /** Enemy_DIE */
     class EnemyHurtMsg extends MsgBase {
         int   mID;

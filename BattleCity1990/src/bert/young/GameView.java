@@ -8,6 +8,7 @@ import bert.young.Bluetooth.FireMsg;
 import bert.young.Bluetooth.MoveMsg;
 import bert.young.Bluetooth.MsgBase;
 import bert.young.Bluetooth.PlayerBornMsg;
+import bert.young.Bluetooth.PlayerStarMsg;
 import bert.young.Bonus.BonusType;
 import bert.young.Movable.Dir;
 import android.content.Context;
@@ -177,6 +178,16 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback {
                                 tank.SetState(ObjectState.NORMAL);
                             }
                         }                            
+                    }
+                    break;
+
+                case Bluetooth.PLAYER_STAR:
+                    PlayerStarMsg starMsg = (PlayerStarMsg)msg;
+                    tank = rWorld.FindObject(starMsg.mID);
+                    if (tank instanceof PlayerTank) {
+                        ((PlayerTank)tank).SyncStarLevel(starMsg.mStar);
+                    } else {
+                        Log.e(TAG, "Can not find player for star msg " + starMsg.mID);
                     }
                     break;
 

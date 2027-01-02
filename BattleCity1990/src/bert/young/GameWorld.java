@@ -66,6 +66,7 @@ final class GameWorld {
                          msg.mY * GameWorld.StandardUnit());
         mPartner.SetFaceDir(Dir.Convert2Dir(msg.mFace));
         mPartner.mID = msg.mID;
+        mPartner.SyncStarLevel(msg.mStar);
         
         Log.d(TAG, "Create partner " + mPartner.GetPos().x + ", " + mPartner.GetPos().y);
     }
