@@ -406,13 +406,13 @@ final class Bluetooth {
 
             ByteBuffer  recvBuf = ByteBuffer.allocate(1024);
             byte[]      tmpBuf  = new byte[1024];
-            recvBuf.position(0);
-            recvBuf.limit(0);
+            recvBuf.clear();    // position = 0, limit = capacity，之后 compact() 把未处理的半包放在开头
             
             while (true) {
                 int nRead = 0;
                 try { 
-                    nRead = mInput.read(tmpBuf);
+                    // 最多只读缓冲区剩余空间，避免和上次残留的半包拼起来后溢出
+                    nRead = mInput.read(tmpBuf, 0, Math.min(tmpBuf.length, recvBuf.remaining()));
                 } catch (IOException e1) {
                     e1.printStackTrace();
                     break;
@@ -423,30 +423,32 @@ final class Bluetooth {
                     break;
                 }
 
-                int nRecved = recvBuf.remaining();
-                recvBuf.limit(recvBuf.remaining() + nRead);
-                recvBuf.position(nRecved);
+                // 把新读到的数据追加到上次没处理完的半包后面
                 recvBuf.put(tmpBuf, 0, nRead);
                 recvBuf.flip();
+                boolean netError = false;
                 while (recvBuf.remaining() >= 4) {
                     recvBuf.mark();
                     int pkgLen = recvBuf.getInt();
-                    if (recvBuf.remaining() >= pkgLen) {
-                        if (!PostPackage(recvBuf)) {
-                            StopNet();
-                            break;
-                        }
+                    if (pkgLen < 4 || pkgLen > recvBuf.capacity()) {
+                        Log.e(TAG, "Wrong package length " + pkgLen);
+                        netError = true;
+                        break;
                     }
-                    else {
+                    if (recvBuf.remaining() < pkgLen) {
                         recvBuf.reset();
                         break;
                     }
+                    if (!PostPackage(recvBuf)) {
+                        netError = true;
+                        break;
+                    }
                 }
-                
-                nRecved = recvBuf.remaining();
-                if (nRecved > 0) {
-                    recvBuf.compact();
+                if (netError) {
+                    StopNet();
+                    break;
                 }
+                recvBuf.compact();
             }
 
             StopNet();
