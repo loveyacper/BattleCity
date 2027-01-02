@@ -119,6 +119,9 @@ class PlayerTank extends Tank {
         @Override
          boolean _OnTimer() {
             PlayerTank.this.SetDir(Dir.NONE);
+            // 雪地滑行结束，通知对端停下，否则对端看到的坦克会一直往前开
+            if (PlayerTank.this.ShouldSync())
+                PlayerTank.this.SendMoveMsg(Dir.NONE);
             return  false;
         }
     };
